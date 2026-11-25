@@ -1,0 +1,26 @@
+#!/bin/sh
+# Tarkastukset ennen jokaista committia. Käyttöönotto: npm run setup-hooks
+# Hookin voi ohittaa (git commit --no-verify), mutta pipeline ajaa samat
+# tarkastukset uudelleen, eikä niitä voi ohittaa siellä.
+set -e
+
+echo "== Tarkasta hyväksytyt kirjastot"
+npm run --silent check:approved
+
+# Lukitustiedoston tarkastus hakee tietoja npm-rekisteristä, joten se ajetaan
+# vain, kun riippuvuudet muuttuvat.
+if git diff --cached --name-only | grep -qE '^(package\.json|package-lock\.json)$'; then
+  echo "== Tarkasta lukitustiedosto"
+  npm run --silent check:lock
+fi
+
+echo "== Tarkasta oma koodi (SAST)"
+npm run --silent lint
+
+# Salaisuudet vain commitoitavista tiedostoista (lisätyt, kopioidut, muutetut).
+staged=$(git diff --cached --name-only --diff-filter=ACM)
+if [ -n "$staged" ]; then
+  echo "== Tarkasta salaisuudet"
+  # shellcheck disable=SC2086 # tiedostonimet erotellaan tarkoituksella välilyönneillä
+  npm run --silent check:secrets -- $staged
+fi

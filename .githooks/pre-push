@@ -1,0 +1,10 @@
+#!/bin/sh
+# Tarkastukset ennen pushia. Nämä ovat hitaampia tai tarvitsevat verkkoyhteyden,
+# joten niitä ei ajeta jokaisessa commitissa.
+set -e
+
+echo "== Aja testit"
+npm test --silent
+
+echo "== Tarkasta tunnetut haavoittuvuudet"
+npm run --silent check:vulns

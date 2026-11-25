@@ -1,0 +1,101 @@
+# CI-ajo jokaisesta main-haaraan päätyvästä muutoksesta.
+trigger:
+  branches:
+    include:
+      - main
+
+# HUOM: Azure Repos Git ei käytä YAML:n `pr:`-triggeriä. PR-ajot käynnistää
+# main-haaran Branch policy → Build validation (ks. docs/opas.md).
+# Siksi PR-triggeri on tässä tarkoituksella pois päältä, ettei se johda harhaan.
+pr: none
+
+# Yöllinen ajo main-haarasta. Uusia haavoittuvuuksia julkaistaan päivittäin,
+# joten eilen hyväksytty lukitustiedosto voi olla tänään haavoittuva, vaikka
+# kukaan ei ole muuttanut mitään. always: true = aja, vaikka koodi ei olisi
+# muuttunut edellisen ajon jälkeen. Aika on UTC.
+schedules:
+- cron: '0 3 * * *'
+  displayName: Yöllinen haavoittuvuustarkastus
+  branches:
+    include:
+      - main
+  always: true
+
+pool:
+  vmImage: ubuntu-latest
+
+steps:
+- checkout: self
+  clean: true
+
+# Node-versio luetaan tiedostosta .nvmrc, sama kuin kehittäjän koneella.
+- task: NodeTool@0
+  displayName: Käytä Node.js-versiota tiedostosta .nvmrc
+  inputs:
+    versionSource: fromFile
+    versionFilePath: .nvmrc
+
+# npm ci asentaa täsmälleen lukitustiedoston mukaiset paketit ja tarkistaa
+# jokaisen paketin hashin (integrity). .npmrc:n ignore-scripts=true estää
+# pakettien asennusskriptit, joten asennus ei aja yhdenkään paketin koodia.
+# Siksi kaikki paketit voidaan asentaa ennen tarkastuksia.
+- script: npm ci
+  displayName: Asenna paketit lukitustiedostosta
+
+# Jokainen suora riippuvuus on lukittu tarkkaan versioon, ja versio on hyväksytty.
+# --azure-devops: hylkäyksen syyt näkyvät PR:n tarkastusnäkymässä luettavina
+# virheinä, ja task merkitään epäonnistuneeksi logging-komennolla.
+- script: npm run --silent check:approved -- --azure-devops
+  displayName: Tarkasta hyväksytyt kirjastot ja versiot
+
+# Lukitustiedoston pitää olla sama, jonka npm itse tuottaisi, ja jokaisen hashin
+# pitää vastata npm-rekisteriä. Muuten PR voisi lisätä paketin suoraan
+# lukitustiedostoon ohi hyväksyntätarkastuksen.
+- script: npm run --silent check:lock -- --azure-devops
+  displayName: Tarkasta lukitustiedosto
+
+# Oma koodi: salaisuudet kaikista versionhallinnan tiedostoista ja riskialttiit
+# koodimallit (SAST, ESLint). Molemmat ajetaan myös commit-hookeina.
+- script: npm run --silent check:secrets -- --azure-devops
+  displayName: Tarkasta salaisuudet
+
+- script: npm run --silent lint
+  displayName: Tarkasta oma koodi (SAST)
+
+- script: npm run --silent typecheck
+  displayName: Tarkasta tyypit
+
+# SBOM (Software Bill of Materials): lista kaikista paketeista, joista tuote
+# koostuu, standardimuodossa (CycloneDX). Vain tuotteen paketit (--omit dev).
+- script: mkdir -p artifacts && npm run --silent sbom
+  displayName: Luo SBOM
+
+- script: mkdir -p test-results && node --test --test-reporter=junit --test-reporter-destination=test-results/junit.xml "tests/**/*.test.ts"
+  displayName: Testaa tarkastussäännöt
+
+- task: PublishTestResults@2
+  condition: succeededOrFailed()
+  displayName: Julkaise testitulokset
+  inputs:
+    testResultsFormat: JUnit
+    testResultsFiles: test-results/junit.xml
+    testRunTitle: Tarkastussääntöjen testit
+    failTaskOnMissingResultsFile: false
+
+# Lukitustiedoston kaikki paketit (myös transitiiviset ja kehitystyökalut)
+# tunnettuja haavoittuvuuksia vasten.
+- script: npm run --silent check:vulns -- --azure-devops
+  displayName: Tarkasta tunnetut haavoittuvuudet
+
+# Lukitustiedosto on osa evidenssiä: se kertoo tarkalleen, mitä asennettiin.
+- script: mkdir -p artifacts && cp package-lock.json artifacts/
+  condition: always()
+  displayName: Lisää lukitustiedosto evidenssiin
+
+# Raportit julkaistaan myös hylätystä ajosta (condition: always()).
+- task: PublishPipelineArtifact@1
+  condition: always()
+  displayName: Julkaise auditointievidenssi
+  inputs:
+    targetPath: artifacts
+    artifact: approved-libraries-audit-evidence
