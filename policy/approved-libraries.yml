@@ -62,6 +62,15 @@ approved:
     approved_on: 2026-11-25
     reason: SBOM (CycloneDX) lukitustiedostosta
 
+  # Ladattavat ohjelmat (eivät ole npm-paketteja). Versio ja tarkistussummat on
+  # lukittu tiedostoon tools/secret-scanner.json. Hyväksyntä kirjataan silti
+  # tänne, jotta kaikki työkalut ovat samassa rekisterissä.
+  - name: "betterleaks"
+    versions: ["1.10.0"]
+    approved_by: training-security-team
+    approved_on: 2026-11-25
+    reason: Salaisuustarkastus (ladattava ohjelma, tools/secret-scanner.json)
+
 exceptions: []
 #  - name: example-package
 #    versions: ["1.0.0"]
