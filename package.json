@@ -10,7 +10,7 @@
   "scripts": {
     "start": "node src/paivita-kohteet.ts",
     "typecheck": "tsc --noEmit",
-    "test": "node --test tests/",
+    "test": "node --test \"tests/**/*.test.ts\"",
     "lint": "eslint --max-warnings 0 .",
     "check:approved": "node scripts/check-approved-libraries.ts",
     "check:lock": "node scripts/check-lock-file.ts",

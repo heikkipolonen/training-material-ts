@@ -16,12 +16,12 @@ approved:
     versions: ["4.11.1"]
     approved_by: training-security-team
     approved_on: 2026-11-25
-    reason: ArcGIS REST JS: pyynnöt ja tunnistautuminen (esimerkkiskripti)
+    reason: ArcGIS REST JS – pyynnöt ja tunnistautuminen (esimerkkiskripti)
   - name: "@esri/arcgis-rest-portal"
     versions: ["4.11.1"]
     approved_by: training-security-team
     approved_on: 2026-11-25
-    reason: ArcGIS REST JS: portaalin sisällön haku (esimerkkiskripti)
+    reason: ArcGIS REST JS – portaalin sisällön haku (esimerkkiskripti)
 
   # Kehitystyökalut (devDependencies). Sama linjaus koskee myös niitä:
   # työkalu ajetaan kehittäjän koneella ja pipeline-agentilla, ja sillä on
