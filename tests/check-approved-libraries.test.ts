@@ -125,3 +125,37 @@ test("rejects registry entry whose name is not text", () => {
   assert.equal(report.exitCode, 1);
   assert.match(report.error ?? "", /name/);
 });
+
+function checkPackage(pkg: object) {
+  const dir = tempFiles({ "package.json": JSON.stringify(pkg), "policy.yml": POLICY });
+  return runCheck([join(dir, "package.json")], join(dir, "policy.yml"), TODAY);
+}
+
+test("peerDependencies are checked like other dependencies", () => {
+  const report = checkPackage({ peerDependencies: { "left-pad": "1.3.0" } });
+  assert.equal(report.result, "HYLATTY");
+  assert.deepEqual(report.unknownLibraries, ["left-pad"]);
+});
+
+test("override to an unapproved package is rejected", () => {
+  const report = checkPackage({ overrides: { "left-pad": "1.3.0" } });
+  assert.equal(report.result, "HYLATTY");
+  assert.deepEqual(report.unknownLibraries, ["left-pad"]);
+});
+
+test("override that swaps in another package with an npm alias is rejected", () => {
+  const report = checkPackage({ overrides: { yaml: "npm:left-pad@1.3.0" } });
+  assert.equal(report.result, "HYLATTY");
+  assert.deepEqual(report.unpinnedLibraries, ["yaml"]);
+});
+
+test("nested override is rejected", () => {
+  const report = checkPackage({ overrides: { yaml: { "left-pad": "1.3.0" } } });
+  assert.equal(report.result, "HYLATTY");
+  assert.deepEqual(report.unpinnedLibraries, ["yaml"]);
+});
+
+test("override to an approved exact version is approved", () => {
+  const report = checkPackage({ overrides: { yaml: "2.9.1" } });
+  assert.equal(report.result, "HYVAKSYTTY");
+});

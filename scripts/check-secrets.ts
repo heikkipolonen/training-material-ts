@@ -4,15 +4,16 @@
  * Käyttää Betterleaksia (asennetaan lukittuna ohjelmana, ks. tools/secret-scanner.json)
  * asetuksilla .secrets-scanner.toml: oletussäännöt ja oma ArcGIS-avaimen sääntö.
  * Ilman argumentteja tarkastetaan kaikki versionhallinnassa olevat tiedostot
- * (git ls-files). Raportissa ei koskaan ole itse salaisuutta, vain sääntö, tiedosto ja rivi.
+ * (git ls-files). Valitsin --staged tarkastaa commitoitavan sisällön (git add),
+ * ei työkopiota: sitä käyttää pre-commit-hook. Raportissa ei koskaan ole itse salaisuutta, vain sääntö, tiedosto ja rivi.
  *
  * Raportit: artifacts/secrets-report.txt ja .json. Exit-koodi 0 = hyväksytty, 1 = hylätty.
  */
 
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, relative } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { failureCommands } from "./lib/azure-devops.ts";
 import { APPROVED, REJECTED, parseArgs, writeReports, type Result } from "./lib/report.ts";
 import { installSecretScanner } from "./lib/secret-scanner.ts";
@@ -46,7 +47,12 @@ interface ScannerFinding {
 }
 
 /** Aja tarkastin annetuille tiedostoille ja palauta raporttidata. */
-export function runSecretsScan(binary: string, paths: string[], configPath = CONFIG_FILE): SecretsReport {
+export function runSecretsScan(
+  binary: string,
+  paths: string[],
+  configPath = CONFIG_FILE,
+  baseDir = process.cwd(),
+): SecretsReport {
   const report: SecretsReport = {
     check: "Salaisuudet",
     timestampUtc: new Date().toISOString(),
@@ -57,6 +63,14 @@ export function runSecretsScan(binary: string, paths: string[], configPath = CON
     exitCode: 1,
     remediation: "",
   };
+  // Puuttuva tiedosto on virhe: tarkastin vain varoittaisi ja hyväksyisi.
+  const missing = paths.filter((path) => !existsSync(path));
+  if (missing.length > 0) {
+    return Object.assign(report, {
+      error: `Tarkastettavaa tiedostoa ei löydy: ${missing.join(", ")}`,
+      remediation: "Korjaa tiedostopolut ja aja tarkastus uudelleen.",
+    });
+  }
   const tempDir = mkdtempSync(join(tmpdir(), "salaisuudet-"));
   const reportPath = join(tempDir, "report.json");
   try {
@@ -69,12 +83,15 @@ export function runSecretsScan(binary: string, paths: string[], configPath = CON
           "--config", configPath, "--report-format", "json", "--report-path", reportPath, ...paths],
         { stdio: ["ignore", "pipe", "pipe"] },
       );
-      const raw = existsSync(reportPath) ? readFileSync(reportPath, "utf8") : "[]";
+      if (!existsSync(reportPath)) {
+        throw new Error("tarkastin ei kirjoittanut raporttia");
+      }
+      const raw = readFileSync(reportPath, "utf8");
       report.findings = (JSON.parse(raw) as ScannerFinding[])
         .map((f) => ({
           rule: f.RuleID ?? "",
           description: f.Description ?? "",
-          file: relative(process.cwd(), f.File ?? ""),
+          file: relative(baseDir, f.File ?? ""),
           line: f.StartLine ?? 0,
         }))
         .sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line);
@@ -135,6 +152,32 @@ export function formatAzureDevopsCommands(report: SecretsReport): string[] {
   );
 }
 
+/**
+ * Tarkasta commitoitava sisältö (staged), ei työkopiota. Tiedostot kirjoitetaan
+ * väliaikaiseen kansioon Gitin indeksistä (git show :polku). Nimet luetaan
+ * nollamerkillä eroteltuina, joten ä, ö ja välilyönnit toimivat.
+ */
+export function scanStaged(binary: string, repoDir: string, configPath = CONFIG_FILE): SecretsReport {
+  const staged = execFileSync("git", ["diff", "--cached", "--name-only", "-z", "--diff-filter=ACM"], {
+    cwd: repoDir,
+    encoding: "utf8",
+  })
+    .split("\0")
+    .filter((path) => path !== "");
+  const tempDir = mkdtempSync(join(tmpdir(), "staged-"));
+  try {
+    const files = staged.map((path) => {
+      const target = join(tempDir, path);
+      mkdirSync(dirname(target), { recursive: true });
+      writeFileSync(target, execFileSync("git", ["show", `:${path}`], { cwd: repoDir, maxBuffer: 256 * 1024 * 1024 }));
+      return target;
+    });
+    return runSecretsScan(binary, files, configPath, tempDir);
+  } finally {
+    rmSync(tempDir, { recursive: true, force: true });
+  }
+}
+
 function trackedFiles(): string[] {
   return execFileSync("git", ["ls-files", "-z"], { encoding: "utf8" })
     .split("\0")
@@ -144,8 +187,10 @@ function trackedFiles(): string[] {
 export async function main(argv: string[]): Promise<number> {
   const args = parseArgs(argv);
   const binary = await installSecretScanner();
-  const paths = args.positional.length > 0 ? args.positional : trackedFiles();
-  const report = runSecretsScan(binary, paths);
+  const report =
+    args.options["staged"] === "true"
+      ? scanStaged(binary, process.cwd())
+      : runSecretsScan(binary, args.positional.length > 0 ? args.positional : trackedFiles());
   const text = formatTextReport(report);
   writeReports(args.outputDir, REPORT_BASENAME, text, report);
   process.stdout.write(text);

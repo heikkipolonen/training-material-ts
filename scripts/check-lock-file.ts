@@ -7,7 +7,7 @@
  *    (`npm install --package-lock-only`) ja verrataan versionhallinnassa olevaan.
  *    Käsin lisätty, poistettu tai muutettu paketti näkyy erona.
  * 2. Rekisteri: jokainen paketti ladataan osoitteesta https://registry.npmjs.org/.
- * 3. Integrity: jokaisen paketin hash verrataan npm-rekisterin ilmoittamaan.
+ * 3. Integrity: jokaisen paketin hash ja latausosoite verrataan npm-rekisterin ilmoittamaan.
  *    npm säilyttää lukitustiedoston hashin uudelleenluonnissa, joten muokattu
  *    hash ei näy kohdassa 1. Siksi se tarkastetaan rekisteriä vasten erikseen.
  *
@@ -52,7 +52,13 @@ export interface LockDiff {
   changed: string[];
 }
 
-export type FetchIntegrity = (name: string, version: string) => Promise<string>;
+/** npm-rekisterin tiedot paketin versiosta: hash ja latausosoite. */
+export interface RegistryDist {
+  integrity: string;
+  tarball: string;
+}
+
+export type FetchDist = (name: string, version: string) => Promise<RegistryDist>;
 export type Regenerate = (dir: string) => void;
 
 export interface LockReport {
@@ -88,7 +94,7 @@ export function checkResolvedHosts(lock: PackageLock): Issue[] {
     .map(([key, entry]) => ({ key, detail: entry.resolved ?? "" }));
 }
 
-export async function checkIntegrity(lock: PackageLock, fetchIntegrity: FetchIntegrity): Promise<Issue[]> {
+export async function checkIntegrity(lock: PackageLock, fetchDist: FetchDist): Promise<Issue[]> {
   const entries = installedEntries(lock);
   const issues: Issue[] = [];
   let next = 0;
@@ -106,8 +112,10 @@ export async function checkIntegrity(lock: PackageLock, fetchIntegrity: FetchInt
         issues.push({ key, detail: `${id} (integrity puuttuu)` });
         continue;
       }
-      const expected = await fetchIntegrity(name, entry.version);
-      if (expected !== entry.integrity) {
+      // Hash ja latausosoite verrataan rekisteriin. Osoitteen vertailu estää sen, että
+      // name-kenttä osoittaisi toiseen pakettiin kuin se, joka oikeasti ladataan.
+      const expected = await fetchDist(name, entry.version);
+      if (expected.integrity !== entry.integrity || expected.tarball !== entry.resolved) {
         issues.push({ key, detail: id });
       }
     }
@@ -164,20 +172,20 @@ export const npmRegenerate: Regenerate = (dir) => {
   });
 };
 
-/** Hae paketin hash npm-rekisteristä. */
-export const registryIntegrity: FetchIntegrity = async (name, version) => {
+/** Hae paketin hash ja latausosoite npm-rekisteristä. */
+export const registryDist: FetchDist = async (name, version) => {
   const response = await fetch(`${REGISTRY}${name}/${version}`);
   if (!response.ok) {
     throw new Error(`npm-rekisteri vastasi ${response.status} paketille ${name}@${version}`);
   }
-  const data = (await response.json()) as { dist?: { integrity?: string } };
-  return data.dist?.integrity ?? "";
+  const data = (await response.json()) as { dist?: { integrity?: string; tarball?: string } };
+  return { integrity: data.dist?.integrity ?? "", tarball: data.dist?.tarball ?? "" };
 };
 
 export async function runLockCheck(
   repoDir: string,
   regenerate: Regenerate,
-  fetchIntegrity: FetchIntegrity,
+  fetchDist: FetchDist,
 ): Promise<LockReport> {
   const report: LockReport = {
     check: "npm-lukitustiedosto",
@@ -202,7 +210,7 @@ export async function runLockCheck(
     report.removedPackages = diff.removed;
     report.changedPackages = diff.changed;
     report.foreignRegistry = checkResolvedHosts(lock);
-    report.integrityMismatch = await checkIntegrity(lock, fetchIntegrity);
+    report.integrityMismatch = await checkIntegrity(lock, fetchDist);
   } catch (error) {
     return Object.assign(report, {
       error: (error as Error).message,
@@ -275,7 +283,7 @@ export function formatAzureDevopsCommands(report: LockReport): string[] {
 
 export async function main(argv: string[]): Promise<number> {
   const args = parseArgs(argv);
-  const report = await runLockCheck(process.cwd(), npmRegenerate, registryIntegrity);
+  const report = await runLockCheck(process.cwd(), npmRegenerate, registryDist);
   const text = formatTextReport(report);
   writeReports(args.outputDir, REPORT_BASENAME, text, report);
   process.stdout.write(text);

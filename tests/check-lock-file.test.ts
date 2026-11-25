@@ -33,7 +33,10 @@ function lock(extra: PackageLock["packages"] = {}): PackageLock {
   };
 }
 
-const registry = async () => GOOD;
+/** npm-rekisterin vastaus: hash ja latausosoite samassa muodossa kuin oikeassa rekisterissä. */
+const tarball = (name: string, version: string) =>
+  `https://registry.npmjs.org/${name}/-/${name.split("/").at(-1)}-${version}.tgz`;
+const registry = async (name: string, version: string) => ({ integrity: GOOD, tarball: tarball(name, version) });
 
 test("registry packages pass the host check", () => {
   assert.deepEqual(checkResolvedHosts(lock()), []);
@@ -56,7 +59,7 @@ test("tampered integrity is reported with package name and version", async () =>
     lock({ "node_modules/a/node_modules/cfgv-like": { version: "1.0.0", resolved: "https://registry.npmjs.org/cfgv-like/-/cfgv-like-1.0.0.tgz", integrity: "sha512-muokattu" } }),
     async (name, version) => {
       seen.push(`${name}@${version}`);
-      return GOOD;
+      return registry(name, version);
     },
   );
   assert.deepEqual(issues, [{ key: "node_modules/a/node_modules/cfgv-like", detail: "cfgv-like@1.0.0" }]);
@@ -112,7 +115,7 @@ test("changed version is reported", () => {
 
 test("report rejects when any check finds something and uses Finnish keys", async () => {
   const dir = tempFiles({ "package.json": "{}", "package-lock.json": JSON.stringify(lock()) });
-  const report = await runLockCheck(dir, () => {}, async () => "sha512-muu");
+  const report = await runLockCheck(dir, () => {}, async (name, version) => ({ integrity: "sha512-muu", tarball: tarball(name, version) }));
   assert.equal(report.result, "HYLATTY");
   assert.equal(report.integrityMismatch.length, 2);
   const ok = await runLockCheck(dir, () => {}, registry);
@@ -135,9 +138,19 @@ test("aliased package is looked up by its real name", async () => {
     lock({ "node_modules/string-width-cjs": { name: "string-width", version: "4.2.3", resolved: "https://registry.npmjs.org/string-width/-/string-width-4.2.3.tgz", integrity: GOOD } }),
     async (name, version) => {
       seen.push(`${name}@${version}`);
-      return GOOD;
+      return registry(name, version);
     },
   );
   assert.ok(seen.includes("string-width@4.2.3"), seen.join(","));
   assert.ok(!seen.includes("string-width-cjs@4.2.3"));
+});
+
+test("name field that points to another package is reported", async () => {
+  // Avain sanoo mitt, mutta name-kenttä ja hash ovat left-padin: rekisterin
+  // left-pad-tiedoston osoite ei vastaa merkinnän latausosoitetta.
+  const issues = await checkIntegrity(
+    lock({ "node_modules/mitt": { name: "left-pad", version: "1.3.0", resolved: "https://registry.npmjs.org/mitt/-/mitt-1.3.0.tgz", integrity: GOOD } }),
+    registry,
+  );
+  assert.deepEqual(issues.map((i) => i.key), ["node_modules/mitt"]);
 });

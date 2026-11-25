@@ -8,13 +8,14 @@ Jokainen asennus tehdään lukitustiedostosta (`npm ci`) hash-tarkistuksella, il
 
 ## Tarkastussääntö
 
-Linjaus koskee `package.json`in kenttiä `dependencies`, `devDependencies` ja `optionalDependencies`. Kehitystyökalut ajetaan kehittäjän koneella ja pipeline-agentilla, joilla on pääsy lähdekoodiin, joten niiden riski on samaa luokkaa.
+Linjaus koskee `package.json`in kenttiä `dependencies`, `devDependencies`, `optionalDependencies`, `peerDependencies` ja `overrides`. npm asentaa juuriprojektin peer-riippuvuudet, ja override voi vaihtaa transitiivisen paketin, joten molemmat ovat riippuvuuksia. Kehitystyökalut ajetaan kehittäjän koneella ja pipeline-agentilla, joilla on pääsy lähdekoodiin, joten niiden riski on samaa luokkaa.
 
 Jokaista riippuvuutta verrataan hyväksyttyjen kirjastojen rekisteriin (`policy/approved-libraries.yml`). Nimet verrataan kirjainkoosta riippumatta, ja scoped-paketit (`@esri/...`) kirjoitetaan koko nimellä. Tarkastus (`scripts/check-approved-libraries.ts`) hylkää, jos:
 
 - kirjasto ei ole rekisterissä eikä sillä ole voimassa olevaa poikkeusta
 - versiota ei ole lukittu tarkkaan versioon (`X.Y.Z`, ei `^`, `~`, `*` tai `latest`)
 - versio viittaa muualle kuin npm-rekisteriin (git-osoite, `file:`, `link:`, `npm:`-alias)
+- override ei ole tarkka versio (esim. sisäkkäinen override tai `npm:`-alias)
 - lukittua versiota ei ole hyväksytty rekisterissä
 - kirjaston poikkeus on vanhentunut
 - rekisteri tai `package.json` puuttuu tai on virheellinen.
@@ -23,10 +24,10 @@ Jokaista riippuvuutta verrataan hyväksyttyjen kirjastojen rekisteriin (`policy/
 
 `package-lock.json` sisältää koko riippuvuuspuun, myös transitiiviset riippuvuudet, tarkkoine versioineen, latausosoitteineen ja hasheineen (`integrity`).
 
-- Asennukset tehdään lukitustiedostosta: `npm ci`. Se hylkää paketin, jonka hash ei vastaa lukitustiedostoa.
+- Asennukset tehdään lukitustiedostosta: `npm ci`. Se hylkää paketin, jonka hash ei vastaa lukitustiedostoa. Pipelinessa `--ignore-scripts` on komennossa, jotta PR ei voi ottaa asennusskriptejä käyttöön muuttamalla `.npmrc`:tä.
 - `.npmrc`: `ignore-scripts=true` estää pakettien asennusskriptit (`preinstall`, `install`, `postinstall`). Asennus ei aja yhdenkään paketin koodia.
 - `.npmrc`: `save-exact=true` tallentaa uudet riippuvuudet tarkalla versiolla, `registry=https://registry.npmjs.org/` rajaa lähteen npm-rekisteriin.
-- Pipeline tarkastaa lukitustiedoston (`scripts/check-lock-file.ts`): se on sama, jonka npm itse tuottaisi `package.json`ista, jokainen paketti ladataan npm-rekisteristä ja jokaisen paketin hash vastaa npm-rekisterin ilmoittamaa. Muuten PR voisi lisätä tai muuttaa paketin suoraan lukitustiedostossa ohi hyväksyntätarkastuksen.
+- Pipeline tarkastaa lukitustiedoston (`scripts/check-lock-file.ts`): se on sama, jonka npm itse tuottaisi `package.json`ista, jokainen paketti ladataan npm-rekisteristä ja jokaisen paketin hash ja latausosoite vastaavat npm-rekisterin ilmoittamaa. Muuten PR voisi lisätä tai muuttaa paketin suoraan lukitustiedostossa ohi hyväksyntätarkastuksen.
 - Lukitustiedosto tallennetaan auditointievidenssiin: se kertoo tarkalleen, mitä asennettiin.
 
 ## Haavoittuvuudet
@@ -46,7 +47,7 @@ Versionhallinnassa ei saa olla salaisuuksia (salasanoja, API-avaimia, tokeneita)
 - Salaisuudet tarkastetaan kaikista versionhallinnan tiedostoista Betterleaksilla (`scripts/check-secrets.ts`, asetukset `.secrets-scanner.toml`): oletussäännöt ja oma sääntö ArcGIS-avaimille. Löydettyjä avaimia ei koskaan kokeilla palveluntarjoajan rajapintaa vasten.
 - Betterleaks on ladattava ohjelma. Sen versio ja tarkistussummat on lukittu tiedostoon `tools/secret-scanner.json`, ja lataus hylätään, jos tarkistussumma ei täsmää.
 - Koodi tarkastetaan ESLintillä (`eslint.config.js`: TypeScript-säännöt ja `eslint-plugin-security`). Jokainen löydös hylkää tarkastuksen.
-- Molemmat ajetaan commit-hookeina ja jokaisessa PR:ssä.
+- Molemmat ajetaan commit-hookeina ja jokaisessa PR:ssä. Commit-hook tarkastaa salaisuudet commitoitavasta sisällöstä (`git add`), ei työkopiosta.
 - Perusteltu poikkeus merkitään riville: `// eslint-disable-next-line <sääntö> -- <perustelu>` tai salaisuuden väärälle hälytykselle `betterleaks:allow`. Poikkeukset katselmoidaan kuten muukin koodi.
 - Pushattu salaisuus katsotaan vuotaneeksi: se mitätöidään ja korvataan uudella.
 

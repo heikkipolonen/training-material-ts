@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { formatTextReport, parseAudit, runScan } from "../scripts/check-vulnerabilities.ts";
+import { formatTextReport, parseAudit, runJsonCommand, runScan } from "../scripts/check-vulnerabilities.ts";
 import { tempFiles } from "./helpers.ts";
 
 const FINDINGS = readFileSync(new URL("./fixtures/npm-audit-findings.json", import.meta.url), "utf8");
@@ -93,4 +93,9 @@ test("exception whose id is not text is an error", () => {
   const report = runScan(path, TODAY, () => CLEAN);
   assert.equal(report.exitCode, 1);
   assert.match(report.error ?? "", /id/);
+});
+
+test("command output larger than 1 MB is read in full even when the command exits 1", () => {
+  const output = runJsonCommand(process.execPath, ["-e", "process.stdout.write('x'.repeat(2000000)); process.exitCode = 1"]);
+  assert.equal(output.length, 2000000);
 });

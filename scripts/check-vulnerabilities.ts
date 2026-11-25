@@ -232,18 +232,28 @@ export function formatAzureDevopsCommands(report: VulnReport): string[] {
   return failureCommands(messages, "Tarkastus löysi tunnettuja haavoittuvuuksia");
 }
 
-/** `npm audit` palauttaa exit-koodin 1, kun haavoittuvuuksia löytyy. JSON luetaan silti. */
-export const npmAudit: Audit = () => {
+/**
+ * Aja komento ja palauta sen tuloste myös silloin, kun exit-koodi ei ole 0.
+ * `npm audit` palauttaa exit-koodin 1, kun haavoittuvuuksia löytyy, mutta JSON luetaan silti.
+ * Isossa projektissa JSON voi olla megatavuja, joten puskuri on suuri.
+ */
+export function runJsonCommand(command: string, args: string[]): string {
   try {
-    return execFileSync("npm", ["audit", "--json"], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+    return execFileSync(command, args, {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+      maxBuffer: 256 * 1024 * 1024,
+    });
   } catch (error) {
     const output = (error as { stdout?: string }).stdout;
     if (output) {
       return output;
     }
-    throw new Error(`npm audit epäonnistui: ${(error as Error).message}`);
+    throw new Error(`${command} epäonnistui: ${(error as Error).message}`);
   }
-};
+}
+
+export const npmAudit: Audit = () => runJsonCommand("npm", ["audit", "--json"]);
 
 export function main(argv: string[]): number {
   const args = parseArgs(argv);

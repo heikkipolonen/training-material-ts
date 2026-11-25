@@ -23,6 +23,9 @@ export interface CommonArgs {
   positional: string[];
 }
 
+/** Valitsimet, joilla ei ole arvoa. */
+const BOOLEAN_FLAGS = new Set(["--staged"]);
+
 /** Lue yhteiset argumentit: `--azure-devops`, `--output-dir <kansio>` ja muut `--nimi arvo` -parit. */
 export function parseArgs(argv: string[]): CommonArgs {
   const args: CommonArgs = { azureDevops: false, outputDir: "artifacts", options: {}, positional: [] };
@@ -30,6 +33,8 @@ export function parseArgs(argv: string[]): CommonArgs {
     const arg = argv[i] ?? "";
     if (arg === "--azure-devops") {
       args.azureDevops = true;
+    } else if (BOOLEAN_FLAGS.has(arg)) {
+      args.options[arg.slice(2)] = "true";
     } else if (arg.startsWith("--")) {
       const value = argv[++i];
       if (value === undefined) {

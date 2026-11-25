@@ -36,10 +36,11 @@ steps:
     versionFilePath: .nvmrc
 
 # npm ci asentaa täsmälleen lukitustiedoston mukaiset paketit ja tarkistaa
-# jokaisen paketin hashin (integrity). .npmrc:n ignore-scripts=true estää
-# pakettien asennusskriptit, joten asennus ei aja yhdenkään paketin koodia.
+# jokaisen paketin hashin (integrity). --ignore-scripts estää pakettien
+# asennusskriptit, joten asennus ei aja yhdenkään paketin koodia. Valitsin on
+# komennossa eikä vain .npmrc:ssä, koska PR voisi muuttaa .npmrc:tä.
 # Siksi kaikki paketit voidaan asentaa ennen tarkastuksia.
-- script: npm ci
+- script: npm ci --ignore-scripts
   displayName: Asenna paketit lukitustiedostosta
 
 # Jokainen suora riippuvuus on lukittu tarkkaan versioon, ja versio on hyväksytty.

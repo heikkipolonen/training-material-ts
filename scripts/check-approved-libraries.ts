@@ -1,8 +1,8 @@
 /**
  * Tarkasta suorat riippuvuudet hyväksyttyjen kirjastojen rekisteriä vasten.
  *
- * Oletuksena tarkastetaan package.jsonin dependencies, devDependencies ja
- * optionalDependencies. Jokaisen riippuvuuden pitää olla lukittu tarkkaan
+ * Oletuksena tarkastetaan package.jsonin dependencies, devDependencies,
+ * optionalDependencies, peerDependencies ja overrides. Jokaisen riippuvuuden pitää olla lukittu tarkkaan
  * versioon (X.Y.Z, ei ^ tai ~), ja version pitää olla hyväksytty rekisterissä
  * policy/approved-libraries.yml. Tarkastus tuottaa kaksi raporttia samasta datasta:
  *
@@ -22,7 +22,8 @@ const DEFAULT_PACKAGE_FILES = ["package.json"];
 const DEFAULT_POLICY_FILE = "policy/approved-libraries.yml";
 const REPORT_BASENAME = "approved-libraries-report";
 const CHECK_NAME = "ArcGIS TypeScript -projektin hyväksytyt kirjastot";
-const DEPENDENCY_FIELDS = ["dependencies", "devDependencies", "optionalDependencies"] as const;
+// peerDependencies: npm 7+ asentaa juuriprojektin peer-riippuvuudet, joten ne ovat riippuvuuksia muiden tavoin.
+const DEPENDENCY_FIELDS = ["dependencies", "devDependencies", "optionalDependencies", "peerDependencies"] as const;
 
 /** Tarkka semver-versio: X.Y.Z ja valinnainen esijulkaisuosa. Ei ^, ~, *, URL:ia tai aliasta. */
 // eslint-disable-next-line security/detect-unsafe-regex -- Ei sisäkkäisiä toistoja, joten aika on lineaarinen.
@@ -91,6 +92,19 @@ export function readDirectDependencies(path: string): Requirement[] {
       throw new Error(`Kenttä '${field}' ei ole objekti`);
     }
     for (const [name, spec] of Object.entries(deps)) {
+      const version = typeof spec === "string" && EXACT_VERSION.test(spec.trim()) ? spec.trim() : null;
+      requirements.push({ name: normalizeName(name), version });
+    }
+  }
+  // overrides vaihtaa transitiivisen riippuvuuden version (tai jopa paketin npm:-aliaksella).
+  // Jokainen override on siis riippuvuus: tarkka versio ja hyväksytty kuten muutkin.
+  // Sisäkkäiset overridet ja muut kuin tarkat versiot hylätään (version null).
+  const overrides = (data as Record<string, unknown>)["overrides"];
+  if (overrides !== undefined) {
+    if (typeof overrides !== "object" || overrides === null) {
+      throw new Error("Kenttä 'overrides' ei ole objekti");
+    }
+    for (const [name, spec] of Object.entries(overrides)) {
       const version = typeof spec === "string" && EXACT_VERSION.test(spec.trim()) ? spec.trim() : null;
       requirements.push({ name: normalizeName(name), version });
     }

@@ -41,7 +41,7 @@ Tarkastusskriptit ovat TypeScriptiä, ja Node ajaa ne suoraan ilman käännösva
 
 ## 1. Hyväksytyt kirjastot
 
-Rekisteri on samassa muodossa kuin Python-versiossa: `policy/approved-libraries.yml`, jossa on hyväksytyt kirjastot versioineen ja määräaikaiset poikkeukset. Tarkastus lukee `package.json`ista kentät `dependencies`, `devDependencies` ja `optionalDependencies`.
+Rekisteri on samassa muodossa kuin Python-versiossa: `policy/approved-libraries.yml`, jossa on hyväksytyt kirjastot versioineen ja määräaikaiset poikkeukset. Tarkastus lukee `package.json`ista kentät `dependencies`, `devDependencies`, `optionalDependencies`, `peerDependencies` ja `overrides`.
 
 ```sh
 npm run check:approved
@@ -73,6 +73,7 @@ Pipelinessa (`--azure-devops`) samat syyt näkyvät PR:n tarkastusnäkymässä:
 - npm lisää oletuksena versioalueen (`"^4.11.1"`), joka sallii uudemmat versiot. `.npmrc`:n `save-exact=true` saa `npm install <paketti>` -komennon tallentamaan tarkan version, ja tarkastus hylkää versioalueet.
 - npm sallii riippuvuuden myös git-osoitteesta, paikallisesta polusta (`file:`) tai toisella nimellä (`npm:`-alias). Tarkastus hylkää ne kaikki, kuten Python-versio hylkää URL-rivit.
 - Scoped-paketit (`@esri/arcgis-rest-request`) kirjoitetaan rekisteriin koko nimellä.
+- npm asentaa myös juuriprojektin `peerDependencies`-paketit, ja `overrides` voi vaihtaa minkä tahansa transitiivisen paketin version tai jopa toiseksi paketiksi (`"mitt": "npm:left-pad@1.3.0"`). Siksi tarkastus käsittelee molempia kuin tavallisia riippuvuuksia: override hyväksytään vain tarkalla, hyväksytyllä versiolla.
 - Python-repositoriossa on yksi ArcGIS-kirjasto (`arcgis`). Tässä esimerkkiskripti tarvitsee kaksi ArcGIS REST JS -pakettia: `@esri/arcgis-rest-request` ja `@esri/arcgis-rest-portal`.
 
 ## 2. Git-hookit
@@ -85,7 +86,7 @@ npm run setup-hooks
 
 | Hook | Tarkastukset |
 | --- | --- |
-| `pre-commit` | hyväksytyt kirjastot, lukitustiedosto (vain jos `package.json` tai `package-lock.json` muuttui), ESLint, salaisuudet commitoitavista tiedostoista |
+| `pre-commit` | hyväksytyt kirjastot, lukitustiedosto (vain jos `package.json` tai `package-lock.json` muuttui), ESLint, salaisuudet commitoitavasta sisällöstä |
 | `pre-push` | testit, tunnetut haavoittuvuudet |
 
 Kun hyväksymätön kirjasto lisätään `package.json`iin ja tiedosto commitoidaan, commit pysähtyy:
@@ -152,7 +153,7 @@ Tarkastuksessa on kolme osaa:
 
 1. **Ajan tasalla:** lukitustiedosto luodaan uudelleen väliaikaisessa kansiossa (`npm install --package-lock-only`) ja sitä verrataan versionhallinnassa olevaan. Käsin lisätty, poistettu tai muutettu paketti näkyy erona (`LISATYT_PAKETIT`, `POISTETUT_PAKETIT`, `MUUTTUNEET_PAKETIT`).
 2. **Rekisteri:** jokainen paketti ladataan osoitteesta `https://registry.npmjs.org/` (`VIERAS_REKISTERI`).
-3. **Integrity:** jokaisen paketin hash verrataan npm-rekisterin ilmoittamaan (`VAARA_INTEGRITY`).
+3. **Integrity:** jokaisen paketin hash ja latausosoite verrataan npm-rekisterin ilmoittamaan (`VAARA_INTEGRITY`).
 
 Kohta 3 on tarpeen samasta syystä kuin Python-versiossa: lukitustiedoston uudelleenluonti säilyttää olemassa olevan hashin, joten muokattu hash ei näkyisi kohdassa 1. `npm ci` hylkäisi muokatun hashin asennuksessa joka tapauksessa, mutta tarkastuksen pitää huomata se jo PR:ssä.
 
@@ -301,7 +302,7 @@ SALAISUUDET: ei ole
 KORJAUSOHJE: Ei korjaustarvetta.
 ```
 
-Tarkastus käyttää [Betterleaksia](https://github.com/betterleaks/betterleaks) asetuksilla `.secrets-scanner.toml`: oletussäännöt (yleiset avainmuodot) ja oma sääntö ArcGIS-avaimille (`AAPK`/`AAPT` ja vähintään 60 merkkiä, sama kuin Python-versiossa). Ilman argumentteja se tarkastaa kaikki versionhallinnassa olevat tiedostot, commit-hookissa vain commitoitavat tiedostot.
+Tarkastus käyttää [Betterleaksia](https://github.com/betterleaks/betterleaks) asetuksilla `.secrets-scanner.toml`: oletussäännöt (yleiset avainmuodot) ja oma sääntö ArcGIS-avaimille (`AAPK`/`AAPT` ja vähintään 60 merkkiä, sama kuin Python-versiossa). Ilman argumentteja se tarkastaa kaikki versionhallinnassa olevat tiedostot. Commit-hookissa (`--staged`) se tarkastaa commitoitavan sisällön eli sen, mitä `git add` lisäsi, ei työkopiota. Muuten `git add -p` voisi viedä commitiin salaisuuden, jota tarkastus ei näe.
 
 Raportissa ei ole itse salaisuutta, vain sääntö, tiedosto ja rivi.
 
@@ -332,14 +333,14 @@ Väärän hälytyksen voi merkitä rivin loppuun kommentilla `betterleaks:allow`
 
 `azure-pipelines.yml` ajaa samat tarkastukset samassa järjestyksessä kuin Python-version pipeline:
 
-1. `npm ci` (lukitustiedostosta, ilman asennusskriptejä)
+1. `npm ci --ignore-scripts` (lukitustiedostosta, ilman asennusskriptejä)
 2. hyväksytyt kirjastot → lukitustiedosto → salaisuudet → ESLint → tyypit
 3. SBOM
 4. tarkastussääntöjen testit (JUnit-raportti)
 5. tunnetut haavoittuvuudet
 6. auditointievidenssi (`approved-libraries-audit-evidence`): raportit, SBOM ja lukitustiedosto
 
-Pipeline ajetaan myös joka yö kello 3 UTC (`schedules`). Python-versio asentaa ennen tarkastuksia vain tarkastusten tarvitsemat paketit. Tässä kaikki paketit asennetaan ensin, koska `ignore-scripts=true` estää asennusskriptit: `npm ci` ei aja yhdenkään paketin koodia, ja se tarkistaa jokaisen paketin hashin.
+Pipeline ajetaan myös joka yö kello 3 UTC (`schedules`). Python-versio asentaa ennen tarkastuksia vain tarkastusten tarvitsemat paketit. Tässä kaikki paketit asennetaan ensin, koska `--ignore-scripts` estää asennusskriptit: `npm ci` ei aja yhdenkään paketin koodia, ja se tarkistaa jokaisen paketin hashin. Valitsin on pipelinessa komennossa eikä vain `.npmrc`:ssä, koska PR voi muuttaa `.npmrc`:tä.
 
 PR-kontrolli asetetaan kuten Python-versiossa:
 

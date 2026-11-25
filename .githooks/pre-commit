@@ -17,10 +17,6 @@ fi
 echo "== Tarkasta oma koodi (SAST)"
 npm run --silent lint
 
-# Salaisuudet vain commitoitavista tiedostoista (lisätyt, kopioidut, muutetut).
-staged=$(git diff --cached --name-only --diff-filter=ACM)
-if [ -n "$staged" ]; then
-  echo "== Tarkasta salaisuudet"
-  # shellcheck disable=SC2086 # tiedostonimet erotellaan tarkoituksella välilyönneillä
-  npm run --silent check:secrets -- $staged
-fi
+# Salaisuudet commitoitavasta sisällöstä (git add), ei työkopiosta.
+echo "== Tarkasta salaisuudet"
+npm run --silent check:secrets -- --staged
