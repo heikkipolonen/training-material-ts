@@ -13,7 +13,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { parse } from "yaml";
 import { failureCommands } from "./lib/azure-devops.ts";
-import { APPROVED, REJECTED, isoDate, parseArgs, writeReports, type Result } from "./lib/report.ts";
+import { APPROVED, REJECTED, isoDate, parseArgs, scalarText, writeReports, type Result } from "./lib/report.ts";
 
 const DEFAULT_EXCEPTIONS_FILE = "policy/vulnerability-exceptions.yml";
 const REPORT_BASENAME = "vulnerabilities-report";
@@ -106,7 +106,7 @@ export function parseAudit(json: string): Finding[] {
 }
 
 function asDate(value: unknown, id: string): string {
-  const text = value instanceof Date ? isoDate(value) : String(value);
+  const text = value instanceof Date ? isoDate(value) : (scalarText(value) ?? "");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(text) || Number.isNaN(Date.parse(text))) {
     throw new Error(`Poikkeuksen '${id}' kentän 'expires' pitää olla päivämäärä (YYYY-MM-DD)`);
   }
@@ -130,16 +130,16 @@ export function loadExceptions(path: string): VulnerabilityException[] {
   }
   return entries.map((entry: unknown) => {
     const item = entry as Record<string, unknown> | null;
-    if (typeof item !== "object" || item === null || !item["id"]) {
-      throw new Error(`Poikkeukselta puuttuu 'id': ${JSON.stringify(entry)}`);
+    const id = typeof item === "object" && item !== null ? scalarText(item["id"]) : null;
+    if (item === null || id === null) {
+      throw new Error(`Poikkeukselta puuttuu 'id' tekstinä: ${JSON.stringify(entry)}`);
     }
-    const id = String(item["id"]);
     for (const field of ["ticket", "expires"]) {
       if (!item[field]) {
         throw new Error(`Poikkeukselta '${id}' puuttuu '${field}'`);
       }
     }
-    return { id, ticket: String(item["ticket"]), expires: asDate(item["expires"], id) };
+    return { id, ticket: scalarText(item["ticket"]) ?? "", expires: asDate(item["expires"], id) };
   });
 }
 

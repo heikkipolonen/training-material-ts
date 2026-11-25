@@ -16,7 +16,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { basename } from "node:path";
 import { parse } from "yaml";
 import { failureCommands } from "./lib/azure-devops.ts";
-import { APPROVED, REJECTED, isoDate, parseArgs, writeReports, type Result } from "./lib/report.ts";
+import { APPROVED, REJECTED, isoDate, parseArgs, scalarText, writeReports, type Result } from "./lib/report.ts";
 
 const DEFAULT_PACKAGE_FILES = ["package.json"];
 const DEFAULT_POLICY_FILE = "policy/approved-libraries.yml";
@@ -25,6 +25,7 @@ const CHECK_NAME = "ArcGIS TypeScript -projektin hyväksytyt kirjastot";
 const DEPENDENCY_FIELDS = ["dependencies", "devDependencies", "optionalDependencies"] as const;
 
 /** Tarkka semver-versio: X.Y.Z ja valinnainen esijulkaisuosa. Ei ^, ~, *, URL:ia tai aliasta. */
+// eslint-disable-next-line security/detect-unsafe-regex -- Ei sisäkkäisiä toistoja, joten aika on lineaarinen.
 const EXACT_VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
 
 export interface Requirement {
@@ -97,21 +98,25 @@ export function readDirectDependencies(path: string): Requirement[] {
   return requirements;
 }
 
-function asString(value: unknown): string {
-  // YAML voi lukea päivämäärän Date-oliona, jos tiedosto käyttää YAML 1.1 -tyyppejä.
-  return value instanceof Date ? isoDate(value) : String(value);
-}
 
 function parseVersions(entry: Record<string, unknown>, name: string): Set<string> {
   const versions = entry["versions"];
   if (!Array.isArray(versions) || versions.length === 0) {
     throw new Error(`Kirjastolta '${name}' puuttuu lista 'versions'`);
   }
-  return new Set(versions.map((v) => String(v).trim()));
+  return new Set(
+    versions.map((v) => {
+      const text = scalarText(v);
+      if (text === null) {
+        throw new Error(`Kirjaston '${name}' versio ei ole tekstiä: ${JSON.stringify(v)}`);
+      }
+      return text;
+    }),
+  );
 }
 
 function parseDate(value: unknown, field: string, name: string): string {
-  const text = asString(value);
+  const text = value instanceof Date ? isoDate(value) : (scalarText(value) ?? "");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(text) || Number.isNaN(Date.parse(text))) {
     throw new Error(`Poikkeuksen '${name}' kentän '${field}' pitää olla päivämäärä (YYYY-MM-DD)`);
   }
@@ -134,10 +139,11 @@ export function loadPolicy(path: string): Policy {
   const approved = new Map<string, Set<string>>();
   for (const entry of root["approved"] as unknown[]) {
     const item = entry as Record<string, unknown> | null;
-    if (typeof item !== "object" || item === null || !item["name"]) {
-      throw new Error(`Hyväksytyltä kirjastolta puuttuu 'name': ${JSON.stringify(entry)}`);
+    const rawName = typeof item === "object" && item !== null ? scalarText(item["name"]) : null;
+    if (item === null || rawName === null) {
+      throw new Error(`Hyväksytyltä kirjastolta puuttuu 'name' tekstinä: ${JSON.stringify(entry)}`);
     }
-    const name = normalizeName(String(item["name"]));
+    const name = normalizeName(rawName);
     approved.set(name, parseVersions(item, name));
   }
 
@@ -148,10 +154,11 @@ export function loadPolicy(path: string): Policy {
   }
   for (const entry of rawExceptions as unknown[]) {
     const item = entry as Record<string, unknown> | null;
-    if (typeof item !== "object" || item === null || !item["name"]) {
-      throw new Error(`Poikkeukselta puuttuu 'name': ${JSON.stringify(entry)}`);
+    const rawName = typeof item === "object" && item !== null ? scalarText(item["name"]) : null;
+    if (item === null || rawName === null) {
+      throw new Error(`Poikkeukselta puuttuu 'name' tekstinä: ${JSON.stringify(entry)}`);
     }
-    const name = normalizeName(String(item["name"]));
+    const name = normalizeName(rawName);
     for (const field of ["ticket", "expires"]) {
       if (!item[field]) {
         throw new Error(`Poikkeukselta '${name}' puuttuu '${field}'`);
@@ -159,7 +166,7 @@ export function loadPolicy(path: string): Policy {
     }
     exceptions.set(name, {
       name,
-      ticket: String(item["ticket"]),
+      ticket: scalarText(item["ticket"]) ?? "",
       expires: parseDate(item["expires"], "expires", name),
       versions: parseVersions(item, name),
     });

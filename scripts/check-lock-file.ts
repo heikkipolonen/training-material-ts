@@ -94,7 +94,11 @@ export async function checkIntegrity(lock: PackageLock, fetchIntegrity: FetchInt
   let next = 0;
   const worker = async (): Promise<void> => {
     while (next < entries.length) {
-      const [key, entry] = entries[next++] as [string, LockEntry];
+      const item = entries[next++];
+      if (item === undefined) {
+        break;
+      }
+      const [key, entry] = item;
       // npm-alias (esim. "string-width-cjs": "npm:string-width@4.2.3"): oikea nimi on kentässä name.
       const name = entry.name ?? packageName(key);
       const id = `${name}@${entry.version ?? "?"}`;
@@ -140,7 +144,11 @@ export function checkInSync(repoDir: string, regenerate: Regenerate): LockDiff {
       added: Object.keys(committed).filter((key) => !(key in regenerated)).sort(),
       removed: Object.keys(regenerated).filter((key) => !(key in committed)).sort(),
       changed: Object.keys(committed)
-        .filter((key) => key in regenerated && !sameEntry(committed[key] as LockEntry, regenerated[key] as LockEntry))
+        .filter((key) => {
+          const before = committed[key];
+          const after = regenerated[key];
+          return before !== undefined && after !== undefined && !sameEntry(before, after);
+        })
         .sort(),
     };
   } finally {

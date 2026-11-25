@@ -51,3 +51,14 @@ export function parseArgs(argv: string[]): CommonArgs {
 export function isoDate(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
+
+/** YAML-kentän arvo tekstinä. Hyväksyy vain merkkijonon tai numeron, ei listaa tai objektia. */
+export function scalarText(value: unknown): string | null {
+  if (typeof value === "string") {
+    return value.trim() || null;
+  }
+  if (typeof value === "number") {
+    return String(value);
+  }
+  return null;
+}

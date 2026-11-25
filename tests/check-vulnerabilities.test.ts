@@ -87,3 +87,10 @@ test("audit failure is an error, not approval", () => {
   assert.equal(report.exitCode, 1);
   assert.match(report.error ?? "", /ENOTFOUND/);
 });
+
+test("exception whose id is not text is an error", () => {
+  const path = exceptionsFile("vulnerability_exceptions:\n  - id: {a: 1}\n    ticket: SEC-1\n    expires: 2026-12-31\n");
+  const report = runScan(path, TODAY, () => CLEAN);
+  assert.equal(report.exitCode, 1);
+  assert.match(report.error ?? "", /id/);
+});

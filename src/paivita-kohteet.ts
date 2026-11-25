@@ -19,6 +19,7 @@ import { searchItems } from "@esri/arcgis-rest-portal";
 import { ApiKeyManager } from "@esri/arcgis-rest-request";
 
 function requireEnv(name: string): string {
+  // eslint-disable-next-line security/detect-object-injection -- name on aina koodissa kiinteä merkkijono.
   const value = process.env[name];
   if (!value) {
     throw new Error(`Ympäristömuuttuja ${name} puuttuu`);

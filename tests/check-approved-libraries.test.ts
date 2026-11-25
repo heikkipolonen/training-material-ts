@@ -119,3 +119,9 @@ test("azure devops commands for rejected report end with task failure", () => {
 test("azure devops commands are empty for approved report", () => {
   assert.deepEqual(formatAzureDevopsCommands(check({ yaml: "2.9.1" })), []);
 });
+
+test("rejects registry entry whose name is not text", () => {
+  const report = check({ yaml: "2.9.1" }, {}, "approved:\n  - name: {a: 1}\n    versions: ['1.0.0']\n");
+  assert.equal(report.exitCode, 1);
+  assert.match(report.error ?? "", /name/);
+});
