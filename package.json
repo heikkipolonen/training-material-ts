@@ -1,0 +1,35 @@
+{
+  "name": "arcgis-approved-library-training-template-typescript",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Koulutusesimerkki: hyväksytyt kirjastot ja DevSecOps-tarkastukset TypeScript-projektissa",
+  "engines": {
+    "node": ">=26 <27"
+  },
+  "scripts": {
+    "start": "node src/paivita-kohteet.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test tests/",
+    "lint": "eslint --max-warnings 0 .",
+    "check:approved": "node scripts/check-approved-libraries.ts",
+    "check:lock": "node scripts/check-lock-file.ts",
+    "check:vulns": "node scripts/check-vulnerabilities.ts",
+    "check:secrets": "node scripts/check-secrets.ts",
+    "sbom": "cyclonedx-npm --omit dev --output-format JSON --output-file artifacts/sbom.json",
+    "setup-hooks": "git config core.hooksPath .githooks"
+  },
+  "dependencies": {
+    "@esri/arcgis-rest-portal": "4.11.1",
+    "@esri/arcgis-rest-request": "4.11.1"
+  },
+  "devDependencies": {
+    "@cyclonedx/cyclonedx-npm": "6.0.1",
+    "@types/node": "26.6.6",
+    "eslint": "10.14.0",
+    "eslint-plugin-security": "4.2.1",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.72.1",
+    "yaml": "2.9.1"
+  }
+}

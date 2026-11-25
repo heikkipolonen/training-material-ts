@@ -1,0 +1,71 @@
+# Hyväksyttyjen npm-kirjastojen rekisteri.
+#
+# KOULUTUSPROTOTYYPPI. EI VIRALLINEN YRITYS- TAI ASIAKASTASON HYVÄKSYNTÄLISTA.
+#
+# Tämän tiedoston muutokset ovat politiikkamuutoksia. Azure DevOpsissa
+# tiedostolle kannattaa asettaa pakollinen katselmoija (Branch policies →
+# Automatically included reviewers → polku /policy/*), jotta kehittäjä ei voi
+# hyväksyä omaa riippuvuuttaan samassa PR:ssä.
+#
+# Hyväksyntä koskee aina tiettyjä versioita (versions). Uusi versio
+# hyväksytään lisäämällä se listaan PR:ssä. Kirjoita versiot lainausmerkkeihin.
+# Scoped-paketit kirjoitetaan koko nimellä, esim. "@esri/arcgis-rest-request".
+
+approved:
+  - name: "@esri/arcgis-rest-request"
+    versions: ["4.11.1"]
+    approved_by: training-security-team
+    approved_on: 2026-11-25
+    reason: ArcGIS REST JS: pyynnöt ja tunnistautuminen (esimerkkiskripti)
+  - name: "@esri/arcgis-rest-portal"
+    versions: ["4.11.1"]
+    approved_by: training-security-team
+    approved_on: 2026-11-25
+    reason: ArcGIS REST JS: portaalin sisällön haku (esimerkkiskripti)
+
+  # Kehitystyökalut (devDependencies). Sama linjaus koskee myös niitä:
+  # työkalu ajetaan kehittäjän koneella ja pipeline-agentilla, ja sillä on
+  # pääsy lähdekoodiin.
+  - name: "yaml"
+    versions: ["2.9.1"]
+    approved_by: training-security-team
+    approved_on: 2026-11-25
+    reason: Hyväksyntärekisterin ja poikkeustiedoston lukeminen tarkastusskripteissä
+  - name: "typescript"
+    versions: ["6.0.3"]
+    approved_by: training-security-team
+    approved_on: 2026-11-25
+    reason: Tyyppitarkastus (tsc --noEmit)
+  - name: "@types/node"
+    versions: ["26.6.6"]
+    approved_by: training-security-team
+    approved_on: 2026-11-25
+    reason: Node.js-tyypit tyyppitarkastukseen
+  - name: "eslint"
+    versions: ["10.14.0"]
+    approved_by: training-security-team
+    approved_on: 2026-11-25
+    reason: Oman koodin tarkastus (SAST)
+  - name: "typescript-eslint"
+    versions: ["8.72.1"]
+    approved_by: training-security-team
+    approved_on: 2026-11-25
+    reason: ESLintin TypeScript-tuki
+  - name: "eslint-plugin-security"
+    versions: ["4.2.1"]
+    approved_by: training-security-team
+    approved_on: 2026-11-25
+    reason: ESLintin tietoturvasäännöt (SAST)
+  - name: "@cyclonedx/cyclonedx-npm"
+    versions: ["6.0.1"]
+    approved_by: training-security-team
+    approved_on: 2026-11-25
+    reason: SBOM (CycloneDX) lukitustiedostosta
+
+exceptions: []
+#  - name: example-package
+#    versions: ["1.0.0"]
+#    ticket: SEC-123
+#    approved_by: training-security-team
+#    expires: 2026-12-31
+#    reason: Lyhytaikainen poikkeus koulutusta varten
