@@ -1,0 +1,102 @@
+/**
+ * Git-historia kuukausiraporttia varten: vertailukohta edelliseen kuukauteen ilman,
+ * että mitään tarvitsee tallentaa ajojen välillä.
+ */
+
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+function git(repoDir: string, args: string[]): string {
+  return execFileSync("git", args, { cwd: repoDir, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 256 * 1024 * 1024 });
+}
+
+/** Edellisen kuukauden ensimmäinen päivä klo 00:00 UTC. */
+export function baselineDate(runDate: Date): Date {
+  return new Date(Date.UTC(runDate.getUTCFullYear(), runDate.getUTCMonth() - 1, 1));
+}
+
+/** Viimeisin commit ennen vertailupäivää, tai null jos sellaista ei ole. Git-virhe heittää poikkeuksen. */
+export function baselineCommit(repoDir: string, runDate: Date): string | null {
+  const rev = git(repoDir, ["rev-list", "-1", `--before=${baselineDate(runDate).toISOString()}`, "HEAD"]).trim();
+  return rev === "" ? null : rev;
+}
+
+interface LockEntry {
+  name?: string;
+  version?: string;
+  link?: boolean;
+}
+
+/** Lukitustiedoston paketit muodossa nimi@versio. rev null = työkopio. Puuttuva tiedosto = tyhjä joukko. */
+export function lockPackagesAt(repoDir: string, rev: string | null): Set<string> {
+  let text: string;
+  try {
+    text = rev === null ? readFileSync(join(repoDir, "package-lock.json"), "utf8") : git(repoDir, ["show", `${rev}:package-lock.json`]);
+  } catch {
+    return new Set();
+  }
+  const packages = (JSON.parse(text) as { packages?: Record<string, LockEntry> }).packages ?? {};
+  const result = new Set<string>();
+  for (const [key, entry] of Object.entries(packages)) {
+    if (key === "" || entry.link || !entry.version) {
+      continue;
+    }
+    const name = entry.name ?? key.slice(key.lastIndexOf("node_modules/") + "node_modules/".length);
+    result.add(`${name}@${entry.version}`);
+  }
+  return result;
+}
+
+export interface PackageDiff {
+  added: string[];
+  removed: string[];
+  changed: { name: string; from: string[]; to: string[] }[];
+}
+
+function byName(packages: Set<string>): Map<string, string[]> {
+  const map = new Map<string, string[]>();
+  for (const item of packages) {
+    // Scoped-nimessä on @ alussa, joten versio erotetaan viimeisestä @-merkistä.
+    const at = item.lastIndexOf("@");
+    const name = item.slice(0, at);
+    map.set(name, [...(map.get(name) ?? []), item.slice(at + 1)].sort());
+  }
+  return map;
+}
+
+/** Vertaa kahta pakettijoukkoa. Sama nimi eri versioilla on muutos, ei lisäys ja poisto. */
+export function diffPackages(before: Set<string>, after: Set<string>): PackageDiff {
+  const old = byName(before);
+  const now = byName(after);
+  const changed = [...now.keys()]
+    .filter((name) => old.has(name) && JSON.stringify(old.get(name)) !== JSON.stringify(now.get(name)))
+    .sort()
+    .map((name) => ({ name, from: old.get(name) ?? [], to: now.get(name) ?? [] }));
+  return {
+    added: [...now.keys()].filter((name) => !old.has(name)).sort(),
+    removed: [...old.keys()].filter((name) => !now.has(name)).sort(),
+    changed,
+  };
+}
+
+/** Ohitusmerkintöjen määrä versionhallinnan tiedostoissa. rev null = työkopio. */
+export function countSuppressions(repoDir: string, rev: string | null, markers: string[]): Record<string, number> {
+  const result: Record<string, number> = {};
+  for (const marker of markers) {
+    let output = "";
+    try {
+      output = git(repoDir, ["grep", "-c", "-F", "-e", marker, ...(rev === null ? [] : [rev])]);
+    } catch (error) {
+      // git grep palauttaa exit-koodin 1, kun osumia ei ole. Muu virhe on oikea virhe.
+      if ((error as { status?: number }).status !== 1) {
+        throw error;
+      }
+    }
+    result[marker] = output
+      .split("\n")
+      .filter((line) => line !== "")
+      .reduce((sum, line) => sum + Number(line.slice(line.lastIndexOf(":") + 1)), 0);
+  }
+  return result;
+}
