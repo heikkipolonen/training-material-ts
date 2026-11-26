@@ -386,7 +386,7 @@ Esimerkki tästä repositoriosta, kun vertailukohtana on ensimmäinen commit:
 2. **Existing Azure Pipelines YAML file** → `/azure-pipelines-monthly.yml`.
 3. Tallenna. Ajastus näkyy kohdassa **⋯ → Scheduled runs**.
 
-Pipeline hakee koko git-historian (`fetchDepth: 0`), koska vertailu tarvitsee sitä.
+Pipeline hakee koko git-historian (`fetchDepth: 0`), koska vertailu tarvitsee sitä. Matalassa kloonissa (shallow clone) raportti epäonnistuu selvällä virheellä eikä näytä virheellisesti "ei vertailukohtaa". Vertailukohta haetaan vain päähaaran historiasta (`--first-parent`), joten PR:n kautta yhdistetyt muutokset näkyvät sinä kuukautena, jona ne yhdistettiin.
 
 Pipeline-artifactit poistuvat projektin säilytysasetusten mukaan (Project settings → Pipelines → Settings). Liitä raportti katselmoinnin muistioon, jos se pitää säilyttää pidempään.
 

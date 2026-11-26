@@ -4,7 +4,7 @@
  */
 
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 function git(repoDir: string, args: string[]): string {
@@ -16,9 +16,17 @@ export function baselineDate(runDate: Date): Date {
   return new Date(Date.UTC(runDate.getUTCFullYear(), runDate.getUTCMonth() - 1, 1));
 }
 
-/** Viimeisin commit ennen vertailupäivää, tai null jos sellaista ei ole. Git-virhe heittää poikkeuksen. */
+/**
+ * Viimeisin commit ennen vertailupäivää, tai null jos sellaista ei ole. Git-virhe heittää poikkeuksen.
+ * --first-parent: vain päähaaran historia, ei yhdistettyjen haarojen committeja, jotka eivät
+ * vielä olleet päähaarassa vertailupäivänä.
+ * Matalassa kloonissa (shallow clone) vanhaa historiaa ei ole, joten se on virhe eikä "ei vertailukohtaa".
+ */
 export function baselineCommit(repoDir: string, runDate: Date): string | null {
-  const rev = git(repoDir, ["rev-list", "-1", `--before=${baselineDate(runDate).toISOString()}`, "HEAD"]).trim();
+  if (git(repoDir, ["rev-parse", "--is-shallow-repository"]).trim() === "true") {
+    throw new Error("matala klooni (shallow clone): vertailu edelliseen kuukauteen tarvitsee koko historian. Aseta pipelineen checkout fetchDepth: 0.");
+  }
+  const rev = git(repoDir, ["rev-list", "-1", "--first-parent", `--before=${baselineDate(runDate).toISOString()}`, "HEAD"]).trim();
   return rev === "" ? null : rev;
 }
 
@@ -28,13 +36,23 @@ interface LockEntry {
   link?: boolean;
 }
 
-/** Lukitustiedoston paketit muodossa nimi@versio. rev null = työkopio. Puuttuva tiedosto = tyhjä joukko. */
+/** Lukitustiedoston paketit muodossa nimi@versio. rev null = työkopio. Puuttuva tiedosto = tyhjä joukko, muu virhe heittää. */
 export function lockPackagesAt(repoDir: string, rev: string | null): Set<string> {
   let text: string;
-  try {
-    text = rev === null ? readFileSync(join(repoDir, "package-lock.json"), "utf8") : git(repoDir, ["show", `${rev}:package-lock.json`]);
-  } catch {
-    return new Set();
+  if (rev === null) {
+    const path = join(repoDir, "package-lock.json");
+    if (!existsSync(path)) {
+      return new Set();
+    }
+    text = readFileSync(path, "utf8");
+  } else {
+    const commit = git(repoDir, ["rev-parse", "--verify", `${rev}^{commit}`]).trim(); // tuntematon commit heittää
+    try {
+      git(repoDir, ["cat-file", "-e", `${commit}:package-lock.json`]);
+    } catch {
+      return new Set(); // tiedostoa ei ollut vielä tässä commitissa
+    }
+    text = git(repoDir, ["show", `${commit}:package-lock.json`]);
   }
   const packages = (JSON.parse(text) as { packages?: Record<string, LockEntry> }).packages ?? {};
   const result = new Set<string>();

@@ -87,3 +87,34 @@ test("mentions in documentation, prose comments and strings are not suppressions
   execFileSync("git", ["add", "ohje.md", "c.ts"], { cwd: repo });
   assert.deepEqual(countSuppressions(repo, null, MARKERS), { "eslint-disable": 0, "betterleaks:allow": 0 });
 });
+
+test("baseline follows the main line, not a merged feature branch", () => {
+  const { repo, commits } = repoWithCommits(["2026-10-20T12:00:00Z"]);
+  const git = (args: string[], date?: string) =>
+    execFileSync("git", args, { cwd: repo, encoding: "utf8", env: { ...process.env, ...(date ? { GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date } : {}) } }).trim();
+  const main = git(["branch", "--show-current"]);
+  git(["checkout", "-q", "-b", "ominaisuus"]);
+  writeFileSync(join(repo, "f.ts"), "const f = 1;\n");
+  git(["add", "f.ts"]);
+  git(["commit", "-q", "-m", "F"], "2026-10-30T12:00:00Z");
+  git(["checkout", "-q", main]);
+  git(["merge", "-q", "--no-ff", "-m", "M2", "ominaisuus"], "2026-11-05T12:00:00Z");
+  assert.equal(baselineCommit(repo, new Date("2026-12-01T06:00:00Z")), commits[0]);
+});
+
+test("shallow clone is an error, not a missing baseline", () => {
+  const { repo } = repoWithCommits(["2026-10-15T12:00:00Z", "2026-11-20T12:00:00Z"]);
+  const clone = join(tempFiles({}), "matala");
+  execFileSync("git", ["clone", "-q", "--depth", "1", `file://${repo}`, clone]);
+  assert.throws(() => baselineCommit(clone, new Date("2026-12-01T06:00:00Z")), /matala klooni/);
+});
+
+test("lock packages at an unknown revision is an error", () => {
+  const { repo } = repoWithCommits(["2026-10-15T12:00:00Z"]);
+  assert.throws(() => lockPackagesAt(repo, "ei-ole-olemassa"));
+});
+
+test("lock file missing at a revision gives an empty set", () => {
+  const { repo, commits } = repoWithCommits(["2026-10-15T12:00:00Z"]);
+  assert.deepEqual([...lockPackagesAt(repo, commits[0] ?? null)], []);
+});

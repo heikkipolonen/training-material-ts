@@ -116,3 +116,22 @@ test("markdown has the sections in order and the decision table", () => {
   assert.match(markdown, /^# .*2026-12$/m);
   assert.ok(markdown.includes("| Riski | Päätös (hyväksy / korjaa) | Omistaja | Määräpäivä |"));
 });
+
+test("vulnerabilities whose exception has expired are listed and counted", () => {
+  const vulns = { ...inputs().vulns, expiredExceptions: [{ name: "minimatch", id: "GHSA-x", ticket: "SEC-9", expires: "2026-11-30" }] };
+  const report = buildRiskReport(inputs({ vulns }));
+  assert.equal(report.summary.find((row) => row.area === "Tunnetut haavoittuvuudet")?.count, 2);
+  const markdown = formatMarkdown(report);
+  const section = markdown.slice(markdown.indexOf("## Tunnetut haavoittuvuudet"), markdown.indexOf("## Poikkeukset"));
+  assert.match(section, /minimatch.*GHSA-x.*poikkeus vanhentunut/);
+});
+
+test("an unreadable approval date is unknown and needs review", () => {
+  const report = buildRiskReport(inputs({ registry: [{ name: "x", versions: ["1.0.0"], approvedOn: "25.11.2025" }] }));
+  assert.deepEqual(report.approvals.map((a) => [a.ageDays, a.needsReview]), [[null, true]]);
+});
+
+test("an unreadable expiry date is treated as expired", () => {
+  const report = buildRiskReport(inputs({ libraryExceptions: [{ name: "lib", ticket: "SEC-1", expires: "?" }], vulnerabilityExceptions: [] }));
+  assert.equal(report.exceptions[0]?.state, "vanhentunut");
+});

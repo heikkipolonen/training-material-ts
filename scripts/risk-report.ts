@@ -55,12 +55,24 @@ export interface RiskInputs {
 
 type ExceptionState = "vanhentunut" | "päättyy pian" | "voimassa";
 
+/** Avoin haavoittuvuus: joko ilman poikkeusta tai poikkeus on vanhentunut. */
+export interface VulnerabilityRow {
+  name: string;
+  id: string;
+  severity: string;
+  range: string;
+  title: string;
+  note: string;
+}
+
+const isIsoDate = (text: string): boolean => /^\d{4}-\d{2}-\d{2}$/.test(text) && !Number.isNaN(Date.parse(`${text}T00:00:00Z`));
+
 export interface RiskReport {
   month: string;
   runDate: string;
   baseline: { rev: string; date: string } | null;
   summary: { area: string; count: number | null; status: string }[];
-  vulnerabilities: Finding[];
+  vulnerabilities: VulnerabilityRow[];
   exceptions: { kind: "kirjasto" | "haavoittuvuus"; subject: string; ticket: string; expires: string; state: ExceptionState }[];
   approvals: { name: string; versions: string[]; approvedOn: string | null; ageDays: number | null; needsReview: boolean }[];
   changes: PackageDiff | null;
@@ -70,7 +82,8 @@ export interface RiskReport {
 }
 
 function exceptionState(expires: string, today: string, soon: string): ExceptionState {
-  if (expires < today) {
+  // Lukukelvoton päivämäärä ei ole voimassa oleva poikkeus.
+  if (!isIsoDate(expires) || expires < today) {
     return "vanhentunut";
   }
   return expires <= soon ? "päättyy pian" : "voimassa";
@@ -85,7 +98,7 @@ export function buildRiskReport(inputs: RiskInputs): RiskReport {
   ];
   const approvals = inputs.registry.map((entry) => {
     const ageDays =
-      entry.approvedOn === null
+      entry.approvedOn === null || !isIsoDate(entry.approvedOn)
         ? null
         : Math.floor((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${entry.approvedOn}T00:00:00Z`)) / DAY);
     return { ...entry, ageDays, needsReview: ageDays === null || ageDays > REVIEW_AFTER_DAYS };
@@ -103,6 +116,12 @@ export function buildRiskReport(inputs: RiskInputs): RiskReport {
     before: inputs.suppressionsBefore === null ? null : (inputs.suppressionsBefore[marker] ?? 0),
   }));
 
+  const vulnerabilities: VulnerabilityRow[] = [
+    ...inputs.vulns.vulnerabilities.map((v: Finding) => ({ name: v.name, id: v.id, severity: v.severity, range: v.range, title: v.title, note: "" })),
+    ...inputs.vulns.expiredExceptions.map((e) => ({
+      name: e.name, id: e.id, severity: "–", range: "–", title: "", note: `poikkeus vanhentunut ${e.expires} (${e.ticket})`,
+    })),
+  ];
   const count = (n: number, bad = n > 0) => ({ count: n, status: bad ? "vaatii päätöksen" : "kunnossa" });
   const expired = exceptions.filter((e) => e.state === "vanhentunut").length;
   const expiring = exceptions.filter((e) => e.state === "päättyy pian").length;
@@ -111,7 +130,7 @@ export function buildRiskReport(inputs: RiskInputs): RiskReport {
   const totalNow = suppressions.reduce((s, x) => s + x.now, 0);
   const totalBefore = suppressions.every((x) => x.before !== null) ? suppressions.reduce((s, x) => s + (x.before ?? 0), 0) : null;
   const summary: RiskReport["summary"] = [
-    { area: "Tunnetut haavoittuvuudet", ...count(inputs.vulns.vulnerabilities.length) },
+    { area: "Tunnetut haavoittuvuudet", ...count(vulnerabilities.length) },
     { area: "Vanhentuneet poikkeukset", ...count(expired) },
     { area: "Poikkeukset, jotka päättyvät 30 päivän sisällä", ...count(expiring) },
     { area: "Hyväksynnät, jotka pitää arvioida uudelleen", ...count(reviews) },
@@ -131,7 +150,7 @@ export function buildRiskReport(inputs: RiskInputs): RiskReport {
     runDate: today,
     baseline: inputs.baseline,
     summary,
-    vulnerabilities: inputs.vulns.vulnerabilities,
+    vulnerabilities,
     exceptions,
     approvals,
     changes,
@@ -171,8 +190,8 @@ export function formatMarkdown(report: RiskReport): string {
   parts.push("## Tunnetut haavoittuvuudet\n");
   parts.push(
     table(
-      ["Paketti", "Tunniste", "Vakavuus", "Haavoittuvat versiot", "Kuvaus"],
-      report.vulnerabilities.map((v) => [v.name, v.id, v.severity, v.range, v.title]),
+      ["Paketti", "Tunniste", "Vakavuus", "Haavoittuvat versiot", "Kuvaus", "Huom"],
+      report.vulnerabilities.map((v) => [v.name, v.id, v.severity, v.range, v.title, v.note]),
     ),
   );
 
