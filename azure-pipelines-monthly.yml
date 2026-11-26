@@ -1,0 +1,52 @@
+# Kuukausittainen riskiraportti kuukausikatselmointia varten.
+#
+# Luo tästä tiedostosta Azure DevOpsissa OMA pipeline (Pipelines → New pipeline →
+# Existing Azure Pipelines YAML file → /azure-pipelines-monthly.yml). Se ajetaan
+# vain ajastettuna, ei muutoksista eikä PR:istä.
+trigger: none
+pr: none
+
+# Kuun ensimmäisenä päivänä klo 6 UTC main-haarasta. always: true = aja,
+# vaikka koodi ei olisi muuttunut edellisen ajon jälkeen.
+schedules:
+- cron: '0 6 1 * *'
+  displayName: Kuukausittainen riskiraportti
+  branches:
+    include:
+      - main
+  always: true
+
+pool:
+  vmImage: ubuntu-latest
+
+steps:
+# Koko git-historia tarvitaan vertailuun edelliseen kuukauteen.
+- checkout: self
+  clean: true
+  fetchDepth: 0
+
+- task: NodeTool@0
+  displayName: Käytä Node.js-versiota tiedostosta .nvmrc
+  inputs:
+    versionSource: fromFile
+    versionFilePath: .nvmrc
+
+# Asennus lukitustiedostosta ilman pakettien asennusskriptejä.
+- script: npm ci --ignore-scripts
+  displayName: Asenna paketit lukitustiedostosta
+
+# Raportti ajaa samat tarkastukset kuin pääpipeline ja vertaa tilannetta
+# edelliseen kuukauteen. Löydökset eivät hylkää ajoa, koska raportti on
+# päätöksenteon pohja. Ajo epäonnistuu vain, jos raporttia ei saatu tehtyä
+# (esim. verkkovirhe), jolloin raportti on puutteellinen.
+- script: npm run --silent risk-report
+  displayName: Luo kuukausiraportti
+
+# Raportti julkaistaan myös epäonnistuneesta ajosta. Artifactit poistuvat
+# projektin säilytysasetusten mukaan: liitä raportti katselmoinnin muistioon.
+- task: PublishPipelineArtifact@1
+  condition: always()
+  displayName: Julkaise kuukausiraportti
+  inputs:
+    targetPath: artifacts
+    artifact: monthly-risk-report

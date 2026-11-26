@@ -17,7 +17,8 @@
     "check:vulns": "node scripts/check-vulnerabilities.ts",
     "check:secrets": "node scripts/check-secrets.ts",
     "sbom": "cyclonedx-npm --omit dev --output-format JSON --output-file artifacts/sbom.json",
-    "setup-hooks": "git config core.hooksPath .githooks"
+    "setup-hooks": "git config core.hooksPath .githooks",
+    "risk-report": "node scripts/risk-report.ts"
   },
   "dependencies": {
     "@esri/arcgis-rest-portal": "4.11.1",

@@ -51,6 +51,7 @@ npm start
 | `npm run typecheck` | TypeScript-tyypit |
 | `npm run sbom` | SBOM (CycloneDX) tiedostoon `artifacts/sbom.json` |
 | `npm test` | Tarkastussääntöjen testit |
+| `npm run risk-report` | Kuukausittainen riskiraportti (`artifacts/risk-report-VVVV-KK.md`) |
 
 ## Repositorion rakenne
 
@@ -72,6 +73,8 @@ npm start
 | `src/` | Esimerkki-ArcGIS-skripti |
 | `tests/` | Tarkastussääntöjen testit (`node --test`) |
 | `azure-pipelines.yml` | Pipeline: tarkastukset → SBOM → testit → haavoittuvuudet → auditointievidenssi. Ajetaan myös yöllä. |
+| `azure-pipelines-monthly.yml` | Kuukausittainen riskiraportti (oma ajastettu pipeline) |
+| `scripts/risk-report.ts` | Riskiraportin kokoaminen tarkastuksista ja git-historiasta |
 
 ## Oman projektin pohjaksi
 
