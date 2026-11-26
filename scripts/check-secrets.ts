@@ -157,13 +157,56 @@ export function formatAzureDevopsCommands(report: SecretsReport): string[] {
  * väliaikaiseen kansioon Gitin indeksistä (git show :polku). Nimet luetaan
  * nollamerkillä eroteltuina, joten ä, ö ja välilyönnit toimivat.
  */
+function errorReport(error: string): SecretsReport {
+  return {
+    check: "Salaisuudet",
+    timestampUtc: new Date().toISOString(),
+    scannedFiles: 0,
+    findings: [],
+    error,
+    result: REJECTED,
+    exitCode: 1,
+    remediation: "Korjaa virhe ja aja tarkastus uudelleen. Tarkastus ei voi hyväksyä, jos se ei näe tiedostoja.",
+  };
+}
+
+function git(repoDir: string, args: string[]): string {
+  return execFileSync("git", args, { cwd: repoDir, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 256 * 1024 * 1024 });
+}
+
+/** Tarkasta kaikki versionhallinnassa olevat tiedostot. Git-virhe tai nolla tiedostoa on virhe, ei hyväksyntä. */
+export function scanTracked(binary: string, repoDir: string, configPath = CONFIG_FILE): SecretsReport {
+  let files: string[];
+  try {
+    files = git(repoDir, ["ls-files", "-z"])
+      .split("\0")
+      .filter((path) => path !== "")
+      .map((path) => join(repoDir, path))
+      .filter((path) => existsSync(path));
+  } catch (error) {
+    return errorReport(`git ls-files epäonnistui: ${(error as Error).message}`);
+  }
+  if (files.length === 0) {
+    return errorReport("Versionhallinnassa ei ole yhtään tarkastettavaa tiedostoa");
+  }
+  return runSecretsScan(binary, files, configPath, repoDir);
+}
+
+/**
+ * Tarkasta commitoitava sisältö (staged), ei työkopiota. Tiedostot kirjoitetaan
+ * väliaikaiseen kansioon Gitin indeksistä (git show :polku). Nimet luetaan
+ * nollamerkillä eroteltuina, joten ä, ö ja välilyönnit toimivat. Uudelleennimetyt
+ * tiedostot ovat mukana (--no-renames).
+ */
 export function scanStaged(binary: string, repoDir: string, configPath = CONFIG_FILE): SecretsReport {
-  const staged = execFileSync("git", ["diff", "--cached", "--name-only", "-z", "--diff-filter=ACM"], {
-    cwd: repoDir,
-    encoding: "utf8",
-  })
-    .split("\0")
-    .filter((path) => path !== "");
+  let staged: string[];
+  try {
+    staged = git(repoDir, ["diff", "--cached", "--name-only", "-z", "--no-renames", "--diff-filter=d"])
+      .split("\0")
+      .filter((path) => path !== "");
+  } catch (error) {
+    return errorReport(`git diff --cached epäonnistui: ${(error as Error).message}`);
+  }
   const tempDir = mkdtempSync(join(tmpdir(), "staged-"));
   try {
     const files = staged.map((path) => {
@@ -173,15 +216,11 @@ export function scanStaged(binary: string, repoDir: string, configPath = CONFIG_
       return target;
     });
     return runSecretsScan(binary, files, configPath, tempDir);
+  } catch (error) {
+    return errorReport(`git show epäonnistui: ${(error as Error).message}`);
   } finally {
     rmSync(tempDir, { recursive: true, force: true });
   }
-}
-
-function trackedFiles(): string[] {
-  return execFileSync("git", ["ls-files", "-z"], { encoding: "utf8" })
-    .split("\0")
-    .filter((path) => path !== "" && existsSync(path));
 }
 
 export async function main(argv: string[]): Promise<number> {
@@ -190,7 +229,9 @@ export async function main(argv: string[]): Promise<number> {
   const report =
     args.options["staged"] === "true"
       ? scanStaged(binary, process.cwd())
-      : runSecretsScan(binary, args.positional.length > 0 ? args.positional : trackedFiles());
+      : args.positional.length > 0
+        ? runSecretsScan(binary, args.positional)
+        : scanTracked(binary, process.cwd());
   const text = formatTextReport(report);
   writeReports(args.outputDir, REPORT_BASENAME, text, report);
   process.stdout.write(text);

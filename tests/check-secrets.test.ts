@@ -4,7 +4,7 @@ import { randomBytes } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { formatAzureDevopsCommands, runSecretsScan, scanStaged } from "../scripts/check-secrets.ts";
+import { formatAzureDevopsCommands, runSecretsScan, scanStaged, scanTracked } from "../scripts/check-secrets.ts";
 import { installSecretScanner } from "../scripts/lib/secret-scanner.ts";
 import { tempFiles } from "./helpers.ts";
 
@@ -86,4 +86,42 @@ test("staged mode with nothing staged is approved", async () => {
   const report = scanStaged(binary, repo);
   assert.equal(report.result, "HYVAKSYTTY");
   assert.equal(report.scannedFiles, 0);
+});
+
+test("staged mode scans a renamed and edited file", async () => {
+  const binary = await installSecretScanner();
+  const repo = tempFiles({});
+  const git = (...args: string[]) => execFileSync("git", args, { cwd: repo, stdio: "pipe" });
+  git("init", "-q");
+  git("config", "user.email", "test@example.invalid");
+  git("config", "user.name", "Testi");
+  writeFileSync(join(repo, "vanha.ts"), Array.from({ length: 20 }, (_, i) => `const x${i} = ${i};`).join("\n") + "\n");
+  git("add", "vanha.ts");
+  git("commit", "-q", "-m", "alku");
+  git("mv", "vanha.ts", "uusi.ts");
+  writeFileSync(join(repo, "uusi.ts"), `${Array.from({ length: 20 }, (_, i) => `const x${i} = ${i};`).join("\n")}\nconst key = "${fakeKey()}";\n`);
+  git("add", "uusi.ts");
+  const report = scanStaged(binary, repo);
+  assert.deepEqual(report.findings.map((f) => f.file), ["uusi.ts"]);
+});
+
+test("staged mode outside git is an error, not approval", async () => {
+  const binary = await installSecretScanner();
+  const report = scanStaged(binary, tempFiles({ "a.ts": "const x = 1;\n" }));
+  assert.equal(report.exitCode, 1);
+});
+
+test("full scan outside git is an error, not approval", async () => {
+  const binary = await installSecretScanner();
+  const report = scanTracked(binary, tempFiles({ "a.ts": "const x = 1;\n" }));
+  assert.equal(report.exitCode, 1);
+  assert.match(report.error ?? "", /git/);
+});
+
+test("full scan with no tracked files is an error", async () => {
+  const binary = await installSecretScanner();
+  const repo = tempFiles({});
+  execFileSync("git", ["init", "-q"], { cwd: repo });
+  const report = scanTracked(binary, repo);
+  assert.equal(report.exitCode, 1);
 });
