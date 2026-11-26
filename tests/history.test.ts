@@ -3,8 +3,14 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { baselineCommit, baselineDate, countSuppressions, diffPackages, lockPackagesAt } from "../scripts/lib/history.ts";
+import { SUPPRESSION_PATTERNS, baselineCommit, baselineDate, countSuppressions, diffPackages, lockPackagesAt } from "../scripts/lib/history.ts";
 import { tempFiles } from "./helpers.ts";
+
+const DISABLE = "eslint-" + "disable-next-line";
+const MARKERS = [
+  { name: "eslint-disable", pattern: SUPPRESSION_PATTERNS["eslint-disable"] },
+  { name: "betterleaks:allow", pattern: SUPPRESSION_PATTERNS["betterleaks:allow"] },
+];
 
 function repoWithCommits(dates: string[]): { repo: string; commits: string[] } {
   const repo = tempFiles({});
@@ -14,7 +20,7 @@ function repoWithCommits(dates: string[]): { repo: string; commits: string[] } {
   git(["config", "user.email", "test@example.invalid"]);
   git(["config", "user.name", "Testi"]);
   const commits = dates.map((date, i) => {
-    writeFileSync(join(repo, "a.ts"), `// eslint-disable-next-line x\nconst a = ${i};\n`);
+    writeFileSync(join(repo, "a.ts"), `// ${DISABLE} x\nconst a = ${i};\n`);
     git(["add", "a.ts"]);
     git(["commit", "-q", "-m", `c${i}`], { GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date });
     return git(["rev-parse", "HEAD"]);
@@ -68,11 +74,16 @@ test("package diff separates added, removed and changed", () => {
 
 test("suppression markers are counted at a commit and in the working tree", () => {
   const { repo, commits } = repoWithCommits(["2026-10-15T12:00:00Z"]);
-  writeFileSync(join(repo, "b.ts"), "// eslint-disable-next-line y\n// eslint-disable-next-line z\n");
+  writeFileSync(join(repo, "b.ts"), `// ${DISABLE} y\nconst k = 1; /* ${DISABLE} */\nconst s = "x"; // betterleaks${":"}allow\n`);
   execFileSync("git", ["add", "b.ts"], { cwd: repo });
-  assert.deepEqual(countSuppressions(repo, commits[0] ?? null, ["eslint-disable", "betterleaks:allow"]), {
-    "eslint-disable": 1,
-    "betterleaks:allow": 0,
-  });
-  assert.deepEqual(countSuppressions(repo, null, ["eslint-disable"]), { "eslint-disable": 3 });
+  assert.deepEqual(countSuppressions(repo, commits[0] ?? null, MARKERS), { "eslint-disable": 1, "betterleaks:allow": 0 });
+  assert.deepEqual(countSuppressions(repo, null, MARKERS), { "eslint-disable": 3, "betterleaks:allow": 1 });
+});
+
+test("mentions in documentation, prose comments and strings are not suppressions", () => {
+  const { repo } = repoWithCommits([]);
+  writeFileSync(join(repo, "ohje.md"), `Merkitse \`// ${DISABLE} sääntö\` ja \`betterleaks${":"}allow\`.\n`);
+  writeFileSync(join(repo, "c.ts"), `// Turha eslint-${"disable"}-kommentti on virhe.\nconst t = "kommentilla \`betterleaks${":"}allow\`";\n`);
+  execFileSync("git", ["add", "ohje.md", "c.ts"], { cwd: repo });
+  assert.deepEqual(countSuppressions(repo, null, MARKERS), { "eslint-disable": 0, "betterleaks:allow": 0 });
 });

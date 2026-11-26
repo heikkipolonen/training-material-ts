@@ -80,20 +80,35 @@ export function diffPackages(before: Set<string>, after: Set<string>): PackageDi
   };
 }
 
-/** Ohitusmerkintöjen määrä versionhallinnan tiedostoissa. rev null = työkopio. */
-export function countSuppressions(repoDir: string, rev: string | null, markers: string[]): Record<string, number> {
+/**
+ * Ohitusmerkintöjen tunnistus: vain kommentin alussa oleva merkintä (direktiivi) lasketaan.
+ * Näin dokumentaatio, kommentit, jotka puhuvat merkinnästä, ja merkkijonot eivät kasvata lukua.
+ * Säännölliset lausekkeet ovat git grepin ERE-muodossa.
+ */
+export const SUPPRESSION_PATTERNS = {
+  "eslint-disable": "(//|/\\*)[[:space:]]*eslint-disable",
+  "betterleaks:allow": "(#|//|/\\*|<!--)[[:space:]]*betterleaks:allow",
+} as const;
+
+export interface SuppressionMarker {
+  name: string;
+  pattern: string;
+}
+
+/** Ohitusmerkintöjen määrä versionhallinnan tiedostoissa (ei Markdown-tiedostoja). rev null = työkopio. */
+export function countSuppressions(repoDir: string, rev: string | null, markers: SuppressionMarker[]): Record<string, number> {
   const result: Record<string, number> = {};
-  for (const marker of markers) {
+  for (const { name, pattern } of markers) {
     let output = "";
     try {
-      output = git(repoDir, ["grep", "-c", "-F", "-e", marker, ...(rev === null ? [] : [rev])]);
+      output = git(repoDir, ["grep", "-c", "-E", "-e", pattern, ...(rev === null ? [] : [rev]), "--", ".", ":(exclude)*.md"]);
     } catch (error) {
       // git grep palauttaa exit-koodin 1, kun osumia ei ole. Muu virhe on oikea virhe.
       if ((error as { status?: number }).status !== 1) {
         throw error;
       }
     }
-    result[marker] = output
+    result[name] = output
       .split("\n")
       .filter((line) => line !== "")
       .reduce((sum, line) => sum + Number(line.slice(line.lastIndexOf(":") + 1)), 0);
