@@ -27,9 +27,12 @@ nvm install
 nvm use
 npm ci
 npm run setup-hooks
+npm run install-secret-scanner
 ```
 
 `npm ci` asentaa paketit lukitustiedostosta ja tarkistaa niiden hashit. `.npmrc` estää pakettien asennusskriptit. `npm run setup-hooks` ottaa käyttöön git-hookit kansiosta `.githooks/`.
+
+`npm run install-secret-scanner` lataa salaisuustarkastimen (Betterleaks) GitHubista kansioon `.tools/` ja tarkistaa sen tarkistussumman. Tarkastukset tekevät tämän itse ensimmäisellä kerralla, mutta erillinen asennus näyttää heti, toimiiko lataus. Jos github.com on estetty, katso [opas, luku 5](docs/opas.md#betterleaksin-asennus).
 
 Esimerkkiskripti lukee tunnistetiedot ympäristömuuttujista:
 
@@ -50,6 +53,7 @@ npm start
 | `npm run lint` | Oman koodin tarkastus (SAST) |
 | `npm run typecheck` | TypeScript-tyypit |
 | `npm run sbom` | SBOM (CycloneDX) tiedostoon `artifacts/sbom.json` |
+| `npm run install-secret-scanner` | Asenna salaisuustarkastin (Betterleaks) kansioon `.tools/` |
 | `npm test` | Tarkastussääntöjen testit |
 | `npm run risk-report` | Kuukausittainen riskiraportti (`artifacts/risk-report-VVVV-KK.md`) |
 

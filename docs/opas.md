@@ -22,6 +22,7 @@ nvm install
 nvm use
 npm ci
 npm run setup-hooks
+npm run install-secret-scanner
 ```
 
 Tarkastukset ovat npm-skriptejä:
@@ -307,6 +308,31 @@ KORJAUSOHJE: Ei korjaustarvetta.
 Tarkastus käyttää [Betterleaksia](https://github.com/betterleaks/betterleaks) asetuksilla `.secrets-scanner.toml`: oletussäännöt (yleiset avainmuodot) ja oma sääntö ArcGIS-avaimille (`AAPK`/`AAPT` ja vähintään 60 merkkiä, sama kuin Python-versiossa). Ilman argumentteja se tarkastaa kaikki versionhallinnassa olevat tiedostot. Commit-hookissa (`--staged`) se tarkastaa commitoitavan sisällön eli sen, mitä `git add` lisäsi, ei työkopiota. Muuten `git add -p` voisi viedä commitiin salaisuuden, jota tarkastus ei näe.
 
 Raportissa ei ole itse salaisuutta, vain sääntö, tiedosto ja rivi.
+
+#### Betterleaksin asennus
+
+Betterleaks on Go-ohjelma, ei npm-paketti, joten `npm ci` ei asenna sitä. Sen versio ja jokaisen käyttöjärjestelmän tiedoston SHA-256-tarkistussumma on lukittu tiedostoon `tools/secret-scanner.json`.
+
+```sh
+npm run install-secret-scanner
+```
+
+- Komento lataa käyttöjärjestelmän mukaisen tiedoston GitHubista (`github.com/betterleaks/betterleaks/releases`), tarkistaa tarkistussumman ja purkaa ohjelman kansioon `.tools/betterleaks-1.10.0/`. Kansio on `.gitignore`-tiedostossa.
+- Jos tarkistussumma ei täsmää, ohjelmaa ei asenneta.
+- Komentoa ei ole pakko ajaa: `npm run check:secrets`, `npm test` ja commit-hook asentavat ohjelman itse ensimmäisellä kerralla. Erillinen asennus näyttää heti, toimiiko lataus.
+- Kun ohjelma on asennettu, tarkastus ei tarvitse verkkoyhteyttä.
+
+Jos github.com on estetty (esim. yrityksen välityspalvelin), lataa oikea tiedosto toisella koneella. Osoitteet ovat tiedostossa `tools/secret-scanner.json` (esim. `darwin-arm64`, `linux-x64`, `win32-x64`). Asenna se sitten paikallisesta tiedostosta:
+
+```sh
+npm run install-secret-scanner -- --archive ~/Downloads/betterleaks_1.10.0_darwin_arm64.tar.gz
+```
+
+Tarkistussumma tarkistetaan silti, joten väärä tai muokattu tiedosto hylätään. Älä pura ohjelmaa kansioon `.tools/` käsin: silloin tarkistussummaa ei tarkisteta.
+
+Pipeline-agentti lataa ohjelman jokaisessa ajossa, joten agentilla pitää olla pääsy github.comiin.
+
+Uusi versio otetaan käyttöön päivittämällä `tools/secret-scanner.json` (versio, osoitteet ja tarkistussummat julkaisun `checksums.txt`-tiedostosta) ja hyväksyntä rekisteriin `policy/approved-libraries.yml`. Muutos katselmoidaan PR:ssä kuten muutkin riippuvuudet.
 
 #### Harjoitus: API-avain koodissa
 

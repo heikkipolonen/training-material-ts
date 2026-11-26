@@ -18,6 +18,7 @@
     "check:secrets": "node scripts/check-secrets.ts",
     "sbom": "cyclonedx-npm --omit dev --output-format JSON --output-file artifacts/sbom.json",
     "setup-hooks": "git config core.hooksPath .githooks",
+    "install-secret-scanner": "node scripts/install-secret-scanner.ts",
     "risk-report": "node scripts/risk-report.ts"
   },
   "dependencies": {

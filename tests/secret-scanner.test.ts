@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, writeFileSync, chmodSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -80,4 +80,16 @@ test("unsupported platform is a clear error", async () => {
     installSecretScanner({ manifestPath: manifest("0".repeat(64)), toolsDir: tmpdir(), platform: "sparc-solaris", download: async () => Buffer.alloc(0) }),
     /sparc-solaris/,
   );
+});
+
+test("install command verifies a local archive and refuses a wrong one", () => {
+  const dir = mkdtempSync(join(tmpdir(), "arkisto-"));
+  const archive = join(dir, "vaara.tar.gz");
+  writeFileSync(archive, fakeArchive());
+  const result = spawnSync(process.execPath, ["scripts/install-secret-scanner.ts", "--archive", archive, "--tools-dir", join(dir, "tools")], {
+    encoding: "utf8",
+  });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /tarkistussumma/);
+  assert.ok(!existsSync(join(dir, "tools", "betterleaks-1.10.0")));
 });
