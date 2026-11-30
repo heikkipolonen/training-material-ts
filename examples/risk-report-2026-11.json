@@ -1,0 +1,194 @@
+{
+  "month": "2026-11",
+  "runDate": "2026-11-26",
+  "baseline": {
+    "rev": "79464daedddcac727ee300d6ef312c2bfacbe897",
+    "date": "2026-11-25"
+  },
+  "summary": [
+    {
+      "area": "Tunnetut haavoittuvuudet",
+      "count": 0,
+      "status": "kunnossa"
+    },
+    {
+      "area": "Vanhentuneet poikkeukset",
+      "count": 0,
+      "status": "kunnossa"
+    },
+    {
+      "area": "Poikkeukset, jotka päättyvät 30 päivän sisällä",
+      "count": 0,
+      "status": "kunnossa"
+    },
+    {
+      "area": "Hyväksynnät, jotka pitää arvioida uudelleen",
+      "count": 0,
+      "status": "kunnossa"
+    },
+    {
+      "area": "Uudet paketit edelliseen kuukauteen",
+      "count": 0,
+      "status": "kunnossa"
+    },
+    {
+      "area": "Ohitusmerkinnät",
+      "count": 2,
+      "status": "lisääntynyt (+2)"
+    },
+    {
+      "area": "Hylätyt tai epäonnistuneet tarkastukset",
+      "count": 0,
+      "status": "kunnossa"
+    }
+  ],
+  "vulnerabilities": [],
+  "exceptions": [
+    {
+      "kind": "haavoittuvuus",
+      "subject": "GHSA-g3hv-75wg-m249",
+      "ticket": "SEC-101",
+      "expires": "2026-12-31",
+      "state": "voimassa"
+    },
+    {
+      "kind": "haavoittuvuus",
+      "subject": "GHSA-3g3m-2fjr-6pw4",
+      "ticket": "SEC-102",
+      "expires": "2026-12-31",
+      "state": "voimassa"
+    }
+  ],
+  "approvals": [
+    {
+      "name": "@esri/arcgis-rest-request",
+      "versions": [
+        "4.11.1"
+      ],
+      "approvedOn": "2026-11-25",
+      "ageDays": 1,
+      "needsReview": false
+    },
+    {
+      "name": "@esri/arcgis-rest-portal",
+      "versions": [
+        "4.11.1"
+      ],
+      "approvedOn": "2026-11-25",
+      "ageDays": 1,
+      "needsReview": false
+    },
+    {
+      "name": "yaml",
+      "versions": [
+        "2.9.1"
+      ],
+      "approvedOn": "2026-11-25",
+      "ageDays": 1,
+      "needsReview": false
+    },
+    {
+      "name": "typescript",
+      "versions": [
+        "6.0.3"
+      ],
+      "approvedOn": "2026-11-25",
+      "ageDays": 1,
+      "needsReview": false
+    },
+    {
+      "name": "@types/node",
+      "versions": [
+        "26.6.6"
+      ],
+      "approvedOn": "2026-11-25",
+      "ageDays": 1,
+      "needsReview": false
+    },
+    {
+      "name": "eslint",
+      "versions": [
+        "10.14.0"
+      ],
+      "approvedOn": "2026-11-25",
+      "ageDays": 1,
+      "needsReview": false
+    },
+    {
+      "name": "typescript-eslint",
+      "versions": [
+        "8.72.1"
+      ],
+      "approvedOn": "2026-11-25",
+      "ageDays": 1,
+      "needsReview": false
+    },
+    {
+      "name": "eslint-plugin-security",
+      "versions": [
+        "4.2.1"
+      ],
+      "approvedOn": "2026-11-25",
+      "ageDays": 1,
+      "needsReview": false
+    },
+    {
+      "name": "@cyclonedx/cyclonedx-npm",
+      "versions": [
+        "6.0.1"
+      ],
+      "approvedOn": "2026-11-25",
+      "ageDays": 1,
+      "needsReview": false
+    },
+    {
+      "name": "betterleaks",
+      "versions": [
+        "1.10.0"
+      ],
+      "approvedOn": "2026-11-25",
+      "ageDays": 1,
+      "needsReview": false
+    }
+  ],
+  "changes": {
+    "added": [],
+    "removed": [],
+    "changed": []
+  },
+  "suppressions": [
+    {
+      "marker": "eslint-disable",
+      "now": 2,
+      "before": 0
+    },
+    {
+      "marker": "betterleaks:allow",
+      "now": 0,
+      "before": 0
+    }
+  ],
+  "checks": [
+    {
+      "name": "Hyväksytyt kirjastot",
+      "result": "HYVAKSYTTY",
+      "error": null
+    },
+    {
+      "name": "Lukitustiedosto",
+      "result": "HYVAKSYTTY",
+      "error": null
+    },
+    {
+      "name": "Tunnetut haavoittuvuudet",
+      "result": "HYVAKSYTTY",
+      "error": null
+    },
+    {
+      "name": "Salaisuudet",
+      "result": "HYVAKSYTTY",
+      "error": null
+    }
+  ],
+  "errors": []
+}
