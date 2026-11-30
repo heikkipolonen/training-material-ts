@@ -1,0 +1,959 @@
+{
+  "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "version": 1,
+  "serialNumber": "urn:uuid:deda9c1a-9576-4214-abc7-abe443fe073e",
+  "metadata": {
+    "timestamp": "2026-11-25T13:14:07.437Z",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "npm",
+          "version": "11.20.0"
+        },
+        {
+          "type": "application",
+          "name": "cyclonedx-npm",
+          "group": "@cyclonedx",
+          "version": "6.0.1",
+          "author": "Jan Kowalleck",
+          "description": "Create CycloneDX Software Bill of Materials (SBOM) from NPM projects.",
+          "licenses": [
+            {
+              "license": {
+                "id": "Apache-2.0"
+              }
+            }
+          ],
+          "externalReferences": [
+            {
+              "url": "git+https://github.com/CycloneDX/cyclonedx-node-npm.git",
+              "type": "vcs",
+              "comment": "as detected from PackageJson property \"repository.url\""
+            },
+            {
+              "url": "https://github.com/CycloneDX/cyclonedx-node-npm#readme",
+              "type": "website",
+              "comment": "as detected from PackageJson property \"homepage\""
+            },
+            {
+              "url": "https://github.com/CycloneDX/cyclonedx-node-npm/issues",
+              "type": "issue-tracker",
+              "comment": "as detected from PackageJson property \"bugs.url\""
+            }
+          ],
+          "properties": [
+            {
+              "name": "cdx:npm:package:constraint:engine:node",
+              "value": ">=20.18.0"
+            },
+            {
+              "name": "cdx:npm:package:constraint:engine:npm",
+              "value": ">=9"
+            }
+          ]
+        },
+        {
+          "type": "library",
+          "name": "cyclonedx-library",
+          "group": "@cyclonedx",
+          "version": "10.5.1",
+          "author": "Jan Kowalleck",
+          "description": "Core functionality of CycloneDX for JavaScript (Node.js or WebBrowser).",
+          "licenses": [
+            {
+              "license": {
+                "id": "Apache-2.0"
+              }
+            }
+          ],
+          "externalReferences": [
+            {
+              "url": "git+https://github.com/CycloneDX/cyclonedx-javascript-library.git",
+              "type": "vcs",
+              "comment": "as detected from PackageJson property \"repository.url\""
+            },
+            {
+              "url": "https://github.com/CycloneDX/cyclonedx-javascript-library#readme",
+              "type": "website",
+              "comment": "as detected from PackageJson property \"homepage\""
+            },
+            {
+              "url": "https://github.com/CycloneDX/cyclonedx-javascript-library/issues",
+              "type": "issue-tracker",
+              "comment": "as detected from PackageJson property \"bugs.url\""
+            }
+          ],
+          "properties": [
+            {
+              "name": "cdx:npm:package:constraint:engine:node",
+              "value": ">=20.18.0"
+            }
+          ]
+        }
+      ]
+    },
+    "component": {
+      "type": "application",
+      "name": "arcgis-approved-library-training-template-typescript",
+      "version": "0.1.0",
+      "bom-ref": "arcgis-approved-library-training-template-typescript@0.1.0",
+      "description": "Koulutusesimerkki: hyväksytyt kirjastot ja DevSecOps-tarkastukset TypeScript-projektissa",
+      "purl": "pkg:npm/arcgis-approved-library-training-template-typescript@0.1.0",
+      "properties": [
+        {
+          "name": "cdx:npm:package:constraint:engine:node",
+          "value": ">=26 <27"
+        },
+        {
+          "name": "cdx:npm:package:private",
+          "value": "true"
+        },
+        {
+          "name": "cdx:npm:package:path",
+          "value": ""
+        }
+      ]
+    }
+  },
+  "components": [
+    {
+      "type": "library",
+      "name": "arcgis-rest-portal",
+      "group": "@esri",
+      "version": "4.11.1",
+      "bom-ref": "arcgis-approved-library-training-template-typescript@0.1.0|@esri/arcgis-rest-portal@4.11.1",
+      "description": "ArcGIS Online and Enterprise content and user helpers for @esri/arcgis-rest-request",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0",
+            "acknowledgement": "declared"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40esri/arcgis-rest-portal@4.11.1",
+      "externalReferences": [
+        {
+          "url": "git+https://github.com/Esri/arcgis-rest-js.git#packages/arcgis-rest-portal",
+          "type": "vcs",
+          "comment": "as detected from PackageJson property \"repository.url\" and \"repository.directory\""
+        },
+        {
+          "url": "https://github.com/Esri/arcgis-rest-js#readme",
+          "type": "website",
+          "comment": "as detected from PackageJson property \"homepage\""
+        },
+        {
+          "url": "https://github.com/Esri/arcgis-rest-js/issues",
+          "type": "issue-tracker",
+          "comment": "as detected from PackageJson property \"bugs.url\""
+        },
+        {
+          "url": "https://registry.npmjs.org/@esri/arcgis-rest-portal/-/arcgis-rest-portal-4.11.1.tgz",
+          "type": "distribution",
+          "hashes": [
+            {
+              "alg": "SHA-512",
+              "content": "c8fbc22a4e2af85179f3504473e14c68b214bae090ec8a4083d8e305b1687a284d11757a94ac272dbc6cd3c8230788006055dbff7e4ff2432c655c6d47628616"
+            }
+          ],
+          "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
+        }
+      ],
+      "properties": [
+        {
+          "name": "cdx:npm:package:constraint:engine:node",
+          "value": ">=12.20.0"
+        },
+        {
+          "name": "cdx:npm:package:path",
+          "value": "node_modules/@esri/arcgis-rest-portal"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "arcgis-rest-request",
+      "group": "@esri",
+      "version": "4.11.1",
+      "bom-ref": "arcgis-approved-library-training-template-typescript@0.1.0|@esri/arcgis-rest-request@4.11.1",
+      "description": "Common methods and utilities for @esri/arcgis-rest-js packages.",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0",
+            "acknowledgement": "declared"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40esri/arcgis-rest-request@4.11.1",
+      "externalReferences": [
+        {
+          "url": "git+https://github.com/Esri/arcgis-rest-js.git#packages/arcgis-rest-request",
+          "type": "vcs",
+          "comment": "as detected from PackageJson property \"repository.url\" and \"repository.directory\""
+        },
+        {
+          "url": "https://github.com/Esri/arcgis-rest-js#readme",
+          "type": "website",
+          "comment": "as detected from PackageJson property \"homepage\""
+        },
+        {
+          "url": "https://github.com/Esri/arcgis-rest-js/issues",
+          "type": "issue-tracker",
+          "comment": "as detected from PackageJson property \"bugs.url\""
+        },
+        {
+          "url": "https://registry.npmjs.org/@esri/arcgis-rest-request/-/arcgis-rest-request-4.11.1.tgz",
+          "type": "distribution",
+          "hashes": [
+            {
+              "alg": "SHA-512",
+              "content": "5f89eb11673174a8626c9a94f78e593c9a0802901bbc95bc82c0847b55e9d3c43ff243e35d76800308c5c2b00ed954920b90ba592279e0e521c4e8ab4b5fa887"
+            }
+          ],
+          "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
+        }
+      ],
+      "properties": [
+        {
+          "name": "cdx:npm:package:constraint:engine:node",
+          "value": ">=12.20.0"
+        },
+        {
+          "name": "cdx:npm:package:path",
+          "value": "node_modules/@esri/arcgis-rest-request"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "tslib",
+      "version": "2.9.1",
+      "bom-ref": "arcgis-approved-library-training-template-typescript@0.1.0|tslib@2.9.1",
+      "author": "Microsoft Corp.",
+      "description": "Runtime library for TypeScript helper functions",
+      "licenses": [
+        {
+          "license": {
+            "id": "0BSD",
+            "acknowledgement": "declared"
+          }
+        }
+      ],
+      "purl": "pkg:npm/tslib@2.9.1",
+      "externalReferences": [
+        {
+          "url": "git+https://github.com/Microsoft/tslib.git",
+          "type": "vcs",
+          "comment": "as detected from PackageJson property \"repository.url\""
+        },
+        {
+          "url": "https://www.typescriptlang.org/",
+          "type": "website",
+          "comment": "as detected from PackageJson property \"homepage\""
+        },
+        {
+          "url": "https://github.com/Microsoft/TypeScript/issues",
+          "type": "issue-tracker",
+          "comment": "as detected from PackageJson property \"bugs.url\""
+        },
+        {
+          "url": "https://registry.npmjs.org/tslib/-/tslib-2.9.1.tgz",
+          "type": "distribution",
+          "hashes": [
+            {
+              "alg": "SHA-512",
+              "content": "6b8531f552ae20c1ec392ec435b12aea12b66466084f6ed1b65d04e1e0fd2aac3184a89078c644ffdc5bdc8758c166923b220140b1318508170d3628882c6758"
+            }
+          ],
+          "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
+        }
+      ],
+      "properties": [
+        {
+          "name": "cdx:npm:package:path",
+          "value": "node_modules/tslib"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "arcgis-rest-fetch",
+      "group": "@esri",
+      "version": "4.11.2",
+      "bom-ref": "arcgis-approved-library-training-template-typescript@0.1.0|@esri/arcgis-rest-fetch@4.11.2",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0",
+            "acknowledgement": "declared"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40esri/arcgis-rest-fetch@4.11.2",
+      "externalReferences": [
+        {
+          "url": "git+https://github.com/Esri/arcgis-rest-js.git#packages/arcgis-rest-fetch",
+          "type": "vcs",
+          "comment": "as detected from PackageJson property \"repository.url\" and \"repository.directory\""
+        },
+        {
+          "url": "https://github.com/Esri/arcgis-rest-js#readme",
+          "type": "website",
+          "comment": "as detected from PackageJson property \"homepage\""
+        },
+        {
+          "url": "https://github.com/Esri/arcgis-rest-js/issues",
+          "type": "issue-tracker",
+          "comment": "as detected from PackageJson property \"bugs.url\""
+        },
+        {
+          "url": "https://registry.npmjs.org/@esri/arcgis-rest-fetch/-/arcgis-rest-fetch-4.11.2.tgz",
+          "type": "distribution",
+          "hashes": [
+            {
+              "alg": "SHA-512",
+              "content": "1e9d887159ae718a903ff73822f3fcae38543d321954b2908f0e739c5a0485cc5baa1b1737c79847a912889efe521741e19555b395b246a64e052bfbe305732a"
+            }
+          ],
+          "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
+        }
+      ],
+      "properties": [
+        {
+          "name": "cdx:npm:package:path",
+          "value": "node_modules/@esri/arcgis-rest-fetch"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "arcgis-rest-form-data",
+      "group": "@esri",
+      "version": "4.11.2",
+      "bom-ref": "arcgis-approved-library-training-template-typescript@0.1.0|@esri/arcgis-rest-form-data@4.11.2",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0",
+            "acknowledgement": "declared"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40esri/arcgis-rest-form-data@4.11.2",
+      "externalReferences": [
+        {
+          "url": "git+https://github.com/Esri/arcgis-rest-js.git#packages/arcgis-rest-form-data",
+          "type": "vcs",
+          "comment": "as detected from PackageJson property \"repository.url\" and \"repository.directory\""
+        },
+        {
+          "url": "https://github.com/Esri/arcgis-rest-js#readme",
+          "type": "website",
+          "comment": "as detected from PackageJson property \"homepage\""
+        },
+        {
+          "url": "https://github.com/Esri/arcgis-rest-js/issues",
+          "type": "issue-tracker",
+          "comment": "as detected from PackageJson property \"bugs.url\""
+        },
+        {
+          "url": "https://registry.npmjs.org/@esri/arcgis-rest-form-data/-/arcgis-rest-form-data-4.11.2.tgz",
+          "type": "distribution",
+          "hashes": [
+            {
+              "alg": "SHA-512",
+              "content": "b5c36eceac078144d5218596681c7b4fde552e355d79bd4032d335d8abae053b16c204f9be8fe1227d813df678fb56fd52ec883e790638bda3764d63dd347b9a"
+            }
+          ],
+          "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
+        }
+      ],
+      "properties": [
+        {
+          "name": "cdx:npm:package:path",
+          "value": "node_modules/@esri/arcgis-rest-form-data"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "mitt",
+      "version": "3.0.1",
+      "bom-ref": "arcgis-approved-library-training-template-typescript@0.1.0|mitt@3.0.1",
+      "description": "Tiny 200b functional Event Emitter / pubsub.",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT",
+            "acknowledgement": "declared"
+          }
+        }
+      ],
+      "purl": "pkg:npm/mitt@3.0.1",
+      "externalReferences": [
+        {
+          "url": "git+https://github.com/developit/mitt.git",
+          "type": "vcs",
+          "comment": "as detected from PackageJson property \"repository.url\""
+        },
+        {
+          "url": "https://github.com/developit/mitt",
+          "type": "website",
+          "comment": "as detected from PackageJson property \"homepage\""
+        },
+        {
+          "url": "https://github.com/developit/mitt/issues",
+          "type": "issue-tracker",
+          "comment": "as detected from PackageJson property \"bugs.url\""
+        },
+        {
+          "url": "https://registry.npmjs.org/mitt/-/mitt-3.0.1.tgz",
+          "type": "distribution",
+          "hashes": [
+            {
+              "alg": "SHA-512",
+              "content": "bca8af0137ebf7b976fd00426009176036eb2163ccd8820a125ed83e18c2bca946de4136826fae068ea71172b7339fc57e1fc52e9284c73390dc926824614a07"
+            }
+          ],
+          "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
+        }
+      ],
+      "properties": [
+        {
+          "name": "cdx:npm:package:path",
+          "value": "node_modules/mitt"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "node-fetch",
+      "version": "3.3.2",
+      "bom-ref": "arcgis-approved-library-training-template-typescript@0.1.0|node-fetch@3.3.2",
+      "author": "David Frank",
+      "description": "A light-weight module that brings Fetch API to node.js",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT",
+            "acknowledgement": "declared"
+          }
+        }
+      ],
+      "purl": "pkg:npm/node-fetch@3.3.2",
+      "externalReferences": [
+        {
+          "url": "git+https://github.com/node-fetch/node-fetch.git",
+          "type": "vcs",
+          "comment": "as detected from PackageJson property \"repository.url\""
+        },
+        {
+          "url": "https://github.com/node-fetch/node-fetch",
+          "type": "website",
+          "comment": "as detected from PackageJson property \"homepage\""
+        },
+        {
+          "url": "https://github.com/node-fetch/node-fetch/issues",
+          "type": "issue-tracker",
+          "comment": "as detected from PackageJson property \"bugs.url\""
+        },
+        {
+          "url": "https://registry.npmjs.org/node-fetch/-/node-fetch-3.3.2.tgz",
+          "type": "distribution",
+          "hashes": [
+            {
+              "alg": "SHA-512",
+              "content": "75107bf2cacdfe5ea0a96ba56a1f52af17989f179d7481b7d3e18ea8affd3a52d5c8b8371cf9ebe92a8e59358e5ca4700b6786602919e7d34db9282f4aba6038"
+            }
+          ],
+          "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
+        }
+      ],
+      "properties": [
+        {
+          "name": "cdx:npm:package:constraint:engine:node",
+          "value": "^12.20.0 || ^14.13.1 || >=16.0.0"
+        },
+        {
+          "name": "cdx:npm:package:path",
+          "value": "node_modules/node-fetch"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "formdata-node",
+      "version": "4.4.1",
+      "bom-ref": "arcgis-approved-library-training-template-typescript@0.1.0|formdata-node@4.4.1",
+      "author": "Nick K.",
+      "description": "Spec-compliant FormData implementation for Node.js",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT",
+            "acknowledgement": "declared"
+          }
+        }
+      ],
+      "purl": "pkg:npm/formdata-node@4.4.1",
+      "externalReferences": [
+        {
+          "url": "git+https://github.com/octet-stream/form-data.git",
+          "type": "vcs",
+          "comment": "as detected from PackageJson property \"repository.url\""
+        },
+        {
+          "url": "https://github.com/octet-stream/form-data#readme",
+          "type": "website",
+          "comment": "as detected from PackageJson property \"homepage\""
+        },
+        {
+          "url": "https://github.com/octet-stream/form-data/issues",
+          "type": "issue-tracker",
+          "comment": "as detected from PackageJson property \"bugs.url\""
+        },
+        {
+          "url": "https://registry.npmjs.org/formdata-node/-/formdata-node-4.4.1.tgz",
+          "type": "distribution",
+          "hashes": [
+            {
+              "alg": "SHA-512",
+              "content": "d228ab669dee5438d51adf69e3d6936aa8e4f384eb82510d103baa7dd959435ae80bd09694f93a02f7fc1049d935c02a3e89f0906df9c789f7c30ff54c760079"
+            }
+          ],
+          "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
+        }
+      ],
+      "properties": [
+        {
+          "name": "cdx:npm:package:constraint:engine:node",
+          "value": ">= 12.20"
+        },
+        {
+          "name": "cdx:npm:package:path",
+          "value": "node_modules/formdata-node"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "data-uri-to-buffer",
+      "version": "4.0.1",
+      "bom-ref": "arcgis-approved-library-training-template-typescript@0.1.0|data-uri-to-buffer@4.0.1",
+      "author": "Nathan Rajlich",
+      "description": "Generate a Buffer instance from a Data URI string",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT",
+            "acknowledgement": "declared"
+          }
+        }
+      ],
+      "purl": "pkg:npm/data-uri-to-buffer@4.0.1",
+      "externalReferences": [
+        {
+          "url": "git://github.com/TooTallNate/node-data-uri-to-buffer.git",
+          "type": "vcs",
+          "comment": "as detected from PackageJson property \"repository.url\""
+        },
+        {
+          "url": "https://github.com/TooTallNate/node-data-uri-to-buffer",
+          "type": "website",
+          "comment": "as detected from PackageJson property \"homepage\""
+        },
+        {
+          "url": "https://github.com/TooTallNate/node-data-uri-to-buffer/issues",
+          "type": "issue-tracker",
+          "comment": "as detected from PackageJson property \"bugs.url\""
+        },
+        {
+          "url": "https://registry.npmjs.org/data-uri-to-buffer/-/data-uri-to-buffer-4.0.1.tgz",
+          "type": "distribution",
+          "hashes": [
+            {
+              "alg": "SHA-512",
+              "content": "d11f629116faebc1c1ed00f14f5be4a6e501b6a739dd8c80c0cc0679414a4688d8fcd58abdd67ef5462d45f1a686a35b4644d256931b9b28578a9145bf671bfc"
+            }
+          ],
+          "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
+        }
+      ],
+      "properties": [
+        {
+          "name": "cdx:npm:package:constraint:engine:node",
+          "value": ">= 12"
+        },
+        {
+          "name": "cdx:npm:package:path",
+          "value": "node_modules/data-uri-to-buffer"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "fetch-blob",
+      "version": "3.2.0",
+      "bom-ref": "arcgis-approved-library-training-template-typescript@0.1.0|fetch-blob@3.2.0",
+      "author": "Jimmy Wärting",
+      "description": "Blob & File implementation in Node.js, originally from node-fetch.",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT",
+            "acknowledgement": "declared"
+          }
+        }
+      ],
+      "purl": "pkg:npm/fetch-blob@3.2.0",
+      "externalReferences": [
+        {
+          "url": "git+https://github.com/node-fetch/fetch-blob.git",
+          "type": "vcs",
+          "comment": "as detected from PackageJson property \"repository.url\""
+        },
+        {
+          "url": "https://github.com/node-fetch/fetch-blob#readme",
+          "type": "website",
+          "comment": "as detected from PackageJson property \"homepage\""
+        },
+        {
+          "url": "https://github.com/node-fetch/fetch-blob/issues",
+          "type": "issue-tracker",
+          "comment": "as detected from PackageJson property \"bugs.url\""
+        },
+        {
+          "url": "https://registry.npmjs.org/fetch-blob/-/fetch-blob-3.2.0.tgz",
+          "type": "distribution",
+          "hashes": [
+            {
+              "alg": "SHA-512",
+              "content": "ef2010a43d94309ccb8b50eabfba856273db68fc7b65f14ae8f888c50e0f7e418fc8dca5d94831f9afee994a2798aaa384ce039df6ccbdd5faa2d5eaf37b2841"
+            }
+          ],
+          "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
+        }
+      ],
+      "properties": [
+        {
+          "name": "cdx:npm:package:constraint:engine:node",
+          "value": "^12.20 || >= 14.13"
+        },
+        {
+          "name": "cdx:npm:package:path",
+          "value": "node_modules/fetch-blob"
+        }
+      ],
+      "components": [
+        {
+          "type": "library",
+          "name": "web-streams-polyfill",
+          "version": "3.3.3",
+          "bom-ref": "arcgis-approved-library-training-template-typescript@0.1.0|fetch-blob@3.2.0|web-streams-polyfill@3.3.3",
+          "author": "Mattias Buelens",
+          "description": "Web Streams, based on the WHATWG spec reference implementation",
+          "licenses": [
+            {
+              "license": {
+                "id": "MIT",
+                "acknowledgement": "declared"
+              }
+            }
+          ],
+          "purl": "pkg:npm/web-streams-polyfill@3.3.3",
+          "externalReferences": [
+            {
+              "url": "git+https://github.com/MattiasBuelens/web-streams-polyfill.git",
+              "type": "vcs",
+              "comment": "as detected from PackageJson property \"repository.url\""
+            },
+            {
+              "url": "https://github.com/MattiasBuelens/web-streams-polyfill#readme",
+              "type": "website",
+              "comment": "as detected from PackageJson property \"homepage\""
+            },
+            {
+              "url": "https://github.com/MattiasBuelens/web-streams-polyfill/issues",
+              "type": "issue-tracker",
+              "comment": "as detected from PackageJson property \"bugs.url\""
+            },
+            {
+              "url": "https://registry.npmjs.org/web-streams-polyfill/-/web-streams-polyfill-3.3.3.tgz",
+              "type": "distribution",
+              "hashes": [
+                {
+                  "alg": "SHA-512",
+                  "content": "7762562c28af999613488a207bd32c805099aede7bd418a47161989230b59219656d3783946a99d83f2f0fc13f9496bc58659b6fb3e59bcfd725857b2091d967"
+                }
+              ],
+              "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
+            }
+          ],
+          "properties": [
+            {
+              "name": "cdx:npm:package:constraint:engine:node",
+              "value": ">= 8"
+            },
+            {
+              "name": "cdx:npm:package:path",
+              "value": "node_modules/fetch-blob/node_modules/web-streams-polyfill"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "formdata-polyfill",
+      "version": "4.0.10",
+      "bom-ref": "arcgis-approved-library-training-template-typescript@0.1.0|formdata-polyfill@4.0.10",
+      "author": "Jimmy Wärting",
+      "description": "HTML5 `FormData` for Browsers and Node.",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT",
+            "acknowledgement": "declared"
+          }
+        }
+      ],
+      "purl": "pkg:npm/formdata-polyfill@4.0.10",
+      "externalReferences": [
+        {
+          "url": "git+https://jimmywarting@github.com/jimmywarting/FormData.git",
+          "type": "vcs",
+          "comment": "as detected from PackageJson property \"repository.url\""
+        },
+        {
+          "url": "https://github.com/jimmywarting/FormData#readme",
+          "type": "website",
+          "comment": "as detected from PackageJson property \"homepage\""
+        },
+        {
+          "url": "https://github.com/jimmywarting/FormData/issues",
+          "type": "issue-tracker",
+          "comment": "as detected from PackageJson property \"bugs.url\""
+        },
+        {
+          "url": "https://registry.npmjs.org/formdata-polyfill/-/formdata-polyfill-4.0.10.tgz",
+          "type": "distribution",
+          "hashes": [
+            {
+              "alg": "SHA-512",
+              "content": "6ee7b01f332f60bdbd8dd7904d520b79c49a64a9edfd12568e8642179396eb467aeff1a648b06438533baa1d4f237cc536d25b6992f9790bb5bcb7daccec23e2"
+            }
+          ],
+          "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
+        }
+      ],
+      "properties": [
+        {
+          "name": "cdx:npm:package:constraint:engine:node",
+          "value": ">=12.20.0"
+        },
+        {
+          "name": "cdx:npm:package:path",
+          "value": "node_modules/formdata-polyfill"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "node-domexception",
+      "version": "1.0.0",
+      "bom-ref": "arcgis-approved-library-training-template-typescript@0.1.0|node-domexception@1.0.0",
+      "author": "Jimmy Wärting",
+      "description": "An implementation of the DOMException class from NodeJS",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT",
+            "acknowledgement": "declared"
+          }
+        }
+      ],
+      "purl": "pkg:npm/node-domexception@1.0.0",
+      "externalReferences": [
+        {
+          "url": "git+https://github.com/jimmywarting/node-domexception.git",
+          "type": "vcs",
+          "comment": "as detected from PackageJson property \"repository.url\""
+        },
+        {
+          "url": "https://github.com/jimmywarting/node-domexception#readme",
+          "type": "website",
+          "comment": "as detected from PackageJson property \"homepage\""
+        },
+        {
+          "url": "https://github.com/jimmywarting/node-domexception/issues",
+          "type": "issue-tracker",
+          "comment": "as detected from PackageJson property \"bugs.url\""
+        },
+        {
+          "url": "https://registry.npmjs.org/node-domexception/-/node-domexception-1.0.0.tgz",
+          "type": "distribution",
+          "hashes": [
+            {
+              "alg": "SHA-512",
+              "content": "fe3299a0ca70d05f06470978fde2d138f03771f717b4b0293f44332e6513fc7b8f0995b207b218f59acc78ac363bf9c522a3d00773d533d6989b4177d760170d"
+            }
+          ],
+          "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
+        }
+      ],
+      "properties": [
+        {
+          "name": "cdx:npm:package:constraint:engine:node",
+          "value": ">=10.5.0"
+        },
+        {
+          "name": "cdx:npm:package:path",
+          "value": "node_modules/node-domexception"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "web-streams-polyfill",
+      "version": "4.0.0-beta.3",
+      "bom-ref": "arcgis-approved-library-training-template-typescript@0.1.0|web-streams-polyfill@4.0.0-beta.3",
+      "author": "Mattias Buelens",
+      "description": "Web Streams, based on the WHATWG spec reference implementation",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT",
+            "acknowledgement": "declared"
+          }
+        }
+      ],
+      "purl": "pkg:npm/web-streams-polyfill@4.0.0-beta.3",
+      "externalReferences": [
+        {
+          "url": "git+https://github.com/MattiasBuelens/web-streams-polyfill.git",
+          "type": "vcs",
+          "comment": "as detected from PackageJson property \"repository.url\""
+        },
+        {
+          "url": "https://github.com/MattiasBuelens/web-streams-polyfill#readme",
+          "type": "website",
+          "comment": "as detected from PackageJson property \"homepage\""
+        },
+        {
+          "url": "https://github.com/MattiasBuelens/web-streams-polyfill/issues",
+          "type": "issue-tracker",
+          "comment": "as detected from PackageJson property \"bugs.url\""
+        },
+        {
+          "url": "https://registry.npmjs.org/web-streams-polyfill/-/web-streams-polyfill-4.0.0-beta.3.tgz",
+          "type": "distribution",
+          "hashes": [
+            {
+              "alg": "SHA-512",
+              "content": "416f794c24da1e6b187c70f26c63303b920920cf7723feaf4d193e75a1d35853e1c21f82f0283b8fb5f22abc2b8fc21beaf6177b4a1c60dae6cd8e3100037aba"
+            }
+          ],
+          "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
+        }
+      ],
+      "properties": [
+        {
+          "name": "cdx:npm:package:constraint:engine:node",
+          "value": ">= 14"
+        },
+        {
+          "name": "cdx:npm:package:path",
+          "value": "node_modules/web-streams-polyfill"
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "arcgis-approved-library-training-template-typescript@0.1.0",
+      "dependsOn": [
+        "arcgis-approved-library-training-template-typescript@0.1.0|@esri/arcgis-rest-portal@4.11.1",
+        "arcgis-approved-library-training-template-typescript@0.1.0|@esri/arcgis-rest-request@4.11.1"
+      ]
+    },
+    {
+      "ref": "arcgis-approved-library-training-template-typescript@0.1.0|@esri/arcgis-rest-portal@4.11.1",
+      "dependsOn": [
+        "arcgis-approved-library-training-template-typescript@0.1.0|@esri/arcgis-rest-request@4.11.1",
+        "arcgis-approved-library-training-template-typescript@0.1.0|tslib@2.9.1"
+      ]
+    },
+    {
+      "ref": "arcgis-approved-library-training-template-typescript@0.1.0|@esri/arcgis-rest-request@4.11.1",
+      "dependsOn": [
+        "arcgis-approved-library-training-template-typescript@0.1.0|@esri/arcgis-rest-fetch@4.11.2",
+        "arcgis-approved-library-training-template-typescript@0.1.0|@esri/arcgis-rest-form-data@4.11.2",
+        "arcgis-approved-library-training-template-typescript@0.1.0|mitt@3.0.1",
+        "arcgis-approved-library-training-template-typescript@0.1.0|tslib@2.9.1"
+      ]
+    },
+    {
+      "ref": "arcgis-approved-library-training-template-typescript@0.1.0|tslib@2.9.1"
+    },
+    {
+      "ref": "arcgis-approved-library-training-template-typescript@0.1.0|@esri/arcgis-rest-fetch@4.11.2",
+      "dependsOn": [
+        "arcgis-approved-library-training-template-typescript@0.1.0|node-fetch@3.3.2"
+      ]
+    },
+    {
+      "ref": "arcgis-approved-library-training-template-typescript@0.1.0|@esri/arcgis-rest-form-data@4.11.2",
+      "dependsOn": [
+        "arcgis-approved-library-training-template-typescript@0.1.0|formdata-node@4.4.1"
+      ]
+    },
+    {
+      "ref": "arcgis-approved-library-training-template-typescript@0.1.0|mitt@3.0.1"
+    },
+    {
+      "ref": "arcgis-approved-library-training-template-typescript@0.1.0|node-fetch@3.3.2",
+      "dependsOn": [
+        "arcgis-approved-library-training-template-typescript@0.1.0|data-uri-to-buffer@4.0.1",
+        "arcgis-approved-library-training-template-typescript@0.1.0|fetch-blob@3.2.0",
+        "arcgis-approved-library-training-template-typescript@0.1.0|formdata-polyfill@4.0.10"
+      ]
+    },
+    {
+      "ref": "arcgis-approved-library-training-template-typescript@0.1.0|formdata-node@4.4.1",
+      "dependsOn": [
+        "arcgis-approved-library-training-template-typescript@0.1.0|node-domexception@1.0.0",
+        "arcgis-approved-library-training-template-typescript@0.1.0|web-streams-polyfill@4.0.0-beta.3"
+      ]
+    },
+    {
+      "ref": "arcgis-approved-library-training-template-typescript@0.1.0|data-uri-to-buffer@4.0.1"
+    },
+    {
+      "ref": "arcgis-approved-library-training-template-typescript@0.1.0|fetch-blob@3.2.0",
+      "dependsOn": [
+        "arcgis-approved-library-training-template-typescript@0.1.0|node-domexception@1.0.0",
+        "arcgis-approved-library-training-template-typescript@0.1.0|fetch-blob@3.2.0|web-streams-polyfill@3.3.3"
+      ]
+    },
+    {
+      "ref": "arcgis-approved-library-training-template-typescript@0.1.0|fetch-blob@3.2.0|web-streams-polyfill@3.3.3"
+    },
+    {
+      "ref": "arcgis-approved-library-training-template-typescript@0.1.0|formdata-polyfill@4.0.10",
+      "dependsOn": [
+        "arcgis-approved-library-training-template-typescript@0.1.0|fetch-blob@3.2.0"
+      ]
+    },
+    {
+      "ref": "arcgis-approved-library-training-template-typescript@0.1.0|node-domexception@1.0.0"
+    },
+    {
+      "ref": "arcgis-approved-library-training-template-typescript@0.1.0|web-streams-polyfill@4.0.0-beta.3"
+    }
+  ]
+}
