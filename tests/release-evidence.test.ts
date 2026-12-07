@@ -49,7 +49,7 @@ test("release tag accepts the refs/tags/ prefix from Build.SourceBranch", () => 
 });
 
 test("release tag without v or with extra parts is rejected", () => {
-  for (const tag of ["1.2.3", "v1.2", "v1.2.3-rc1", "refs/heads/main", "v1.2.3 "]) {
+  for (const tag of ["1.2.3", "v1.2", "v1.2.3-rc1", "refs/heads/main", "v1.2.3 ", "v01.2.3", "v1.02.3", "v1.2.03"]) {
     assert.throws(() => parseReleaseTag(tag), /versiotagi/, tag);
   }
 });
@@ -81,6 +81,21 @@ test("release is rejected when the tagged commit is not on main", () => {
   git(["add", "."]);
   git(["commit", "-q", "-m", "sivu"]);
   git(["tag", "v1.0.0"]);
+  const problems = releaseProblems(repo, "v1.0.0", "main");
+  assert.equal(problems.length, 1);
+  assert.match(problems[0] ?? "", /ei ole haarassa main/);
+});
+
+test("release is rejected when the tagged commit came from a merged branch, not from main itself", () => {
+  const { repo, git } = repoWithMain(1);
+  git(["checkout", "-q", "-b", "ominaisuus"]);
+  writeFileSync(join(repo, "x.txt"), "keskeneräinen");
+  git(["add", "."]);
+  git(["commit", "-q", "-m", "välivaihe"]);
+  git(["tag", "v1.0.0"]);
+  git(["checkout", "-q", "main"]);
+  git(["merge", "-q", "--no-ff", "-m", "yhdistä", "ominaisuus"]);
+  git(["checkout", "-q", "v1.0.0"]);
   const problems = releaseProblems(repo, "v1.0.0", "main");
   assert.equal(problems.length, 1);
   assert.match(problems[0] ?? "", /ei ole haarassa main/);

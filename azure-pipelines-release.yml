@@ -77,7 +77,19 @@ stages:
 
     # Versio otetaan tagista (v1.2.3 → 1.2.3) ennen SBOM:ia ja pakettia, jotta molemmissa
     # on julkaisun versio. Muutos koskee vain tätä ajoa, ei palaa repositorioon.
-    - script: npm version "${BUILD_SOURCEBRANCHNAME#v}" --no-git-tag-version --ignore-scripts
+    # Tagin nimeä ei liitetä skriptin tekstiin ($(…)-makrona), vaan se luetaan
+    # ympäristömuuttujasta ja tarkistetaan: muuten tagin nimi voisi sisältää komennon.
+    - bash: |
+        set -eu
+        versio="${BUILD_SOURCEBRANCHNAME#v}"
+        if ! [[ "$versio" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+          echo "##vso[task.logissue type=error]Tagi ei ole muotoa vX.Y.Z: $BUILD_SOURCEBRANCHNAME"
+          exit 1
+        fi
+        echo "##vso[task.setvariable variable=VERSIO]$versio"
+      displayName: Lue versio tagista
+
+    - script: npm version "$VERSIO" --no-git-tag-version --ignore-scripts --allow-same-version
       displayName: Aseta versio tagista
 
     - script: npm run --silent sbom && mv artifacts/sbom.json artifacts/julkaisu/sbom.json
@@ -92,7 +104,8 @@ stages:
 
     # Tarkistaa tagin, päähaaran ja tarkastusten tulokset ja kirjoittaa julkaisu.json,
     # muutokset.md, politiikka/ ja SHA256SUMS.
-    - script: npm run --silent release-evidence -- --azure-devops --tag "$(Build.SourceBranch)" --output-dir artifacts/julkaisu
+    # Tagi luetaan ympäristömuuttujasta BUILD_SOURCEBRANCH.
+    - script: npm run --silent release-evidence -- --azure-devops --output-dir artifacts/julkaisu
       displayName: Kokoa näyttöpaketti
 
     - task: PublishPipelineArtifact@1
@@ -137,12 +150,19 @@ stages:
         deploy:
           steps:
           # Deploy-vaihe lataa artifactit automaattisesti kansioon $(Pipeline.Workspace)/<nimi>.
-          # Tarkistussummat varmistavat, että julkaistaan sama paketti, joka tarkastettiin.
+          # Tarkistussummat varmistavat, että paketti ei muuttunut matkalla (esim. vioittunut).
           - script: sha256sum --check --strict SHA256SUMS
             workingDirectory: $(Pipeline.Workspace)/julkaisu
             displayName: Tarkista tarkistussummat
 
-          - script: echo "##vso[task.setvariable variable=VERSIO]${BUILD_SOURCEBRANCHNAME#v}"
+          - bash: |
+              set -eu
+              versio="${BUILD_SOURCEBRANCHNAME#v}"
+              if ! [[ "$versio" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+                echo "##vso[task.logissue type=error]Tagi ei ole muotoa vX.Y.Z: $BUILD_SOURCEBRANCHNAME"
+                exit 1
+              fi
+              echo "##vso[task.setvariable variable=VERSIO]$versio"
             displayName: Lue versio tagista
 
           # Ohjelma ja näyttöpaketti yhtenä versioituna pakettina. Julkaistua versiota

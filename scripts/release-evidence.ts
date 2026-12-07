@@ -49,7 +49,7 @@ function tagName(tag: string): string {
 
 /** Versio tagista vX.Y.Z (myös refs/tags/vX.Y.Z). Muu muoto heittää virheen. */
 export function parseReleaseTag(tag: string): string {
-  const match = /^v(\d+\.\d+\.\d+)$/.exec(tagName(tag));
+  const match = /^v((?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*))$/.exec(tagName(tag));
   if (!match?.[1]) {
     throw new Error(`'${tag}' ei ole versiotagi muotoa vX.Y.Z (esim. v1.2.3)`);
   }
@@ -75,7 +75,9 @@ export function releaseProblems(repoDir: string, tag: string, mainRef: string): 
   if (!gitOk(repoDir, ["rev-parse", "--verify", `${mainRef}^{commit}`])) {
     return [`päähaaraa ${mainRef} ei löydy: hae se ennen tarkistusta (git fetch origin main)`];
   }
-  if (!gitOk(repoDir, ["merge-base", "--is-ancestor", head, mainRef])) {
+  // Vain päähaaran omat commitit (--first-parent): yhdistetyn haaran välivaihe ei ole koskaan
+  // ollut päähaaran tila, vaikka se löytyy päähaaran historiasta.
+  if (!git(repoDir, ["rev-list", "--first-parent", mainRef]).split("\n").includes(head)) {
     return [`tagattu commit ${head.slice(0, 7)} ei ole haarassa ${mainRef.replace(/^origin\//, "")}: julkaise vain päähaarasta`];
   }
   return [];

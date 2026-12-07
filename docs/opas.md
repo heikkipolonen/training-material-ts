@@ -461,10 +461,17 @@ Nämä tehdään kerran käsin:
 
 1. **Pipeline:** Pipelines → New pipeline → Existing Azure Pipelines YAML file → `/azure-pipelines-release.yml`.
 2. **Ympäristö ja hyväksyntä:** Pipelines → Environments → New environment, nimi `julkaisu`, ei resursseja. Ympäristön **⋯ → Approvals and checks → Approvals**: lisää hyväksyjät ja estä hyväksyjiä hyväksymästä omaa ajoaan. Ilman hyväksyntää julkaisu etenee suoraan.
-3. **Syöte:** Artifacts → Create Feed. Nimi muuttujaan `JULKAISU_FEED` (projektitason syöte: `Projekti/syöte`). Syötteen asetuksissa **Permissions**: anna rooli **Feed Publisher (Contributor)** identiteeteille *[Projekti] Build Service ([organisaatio])* ja *Project Collection Build Service ([organisaatio])*.
+3. **Syöte:** Artifacts → Create Feed. Nimi muuttujaan `JULKAISU_FEED` (projektitason syöte: `Projekti/syöte`). Syötteen asetuksissa **Permissions**: anna rooli **Feed Publisher (Contributor)** identiteetille *[Projekti] Build Service ([organisaatio])*. Identiteetille *Project Collection Build Service ([organisaatio])* roolia tarvitaan vain, jos projektin asetus *Limit job authorization scope to current project* on pois päältä; silloin julkaisuoikeus koskisi jokaisen projektin pipelineja.
 4. **Tagioikeus:** Project settings → Repositories → repositorio → **Security**: oletuksena kaikilla kehittäjillä (Contributors) on oikeus **Create tag**. Rajaa se julkaisijoille. Azure Reposissa ei ole suojattuja tageja.
 5. **Säilytys:** jos syötteeseen asetetaan automaattinen siivous (Feed settings → retention), julkaistut versiot säilyvät, kun ne lisätään näkymään (view), esimerkiksi `@Release`.
 6. **Katselmointi:** lisää `/azure-pipelines-release.yml` pakollisen katselmoijan polkuihin (ks. Azure DevOps alla).
+
+### Rajoitukset
+
+Tämä on koulutuksen esimerkki, ei aukoton kontrolli:
+
+- **Syötteeseen voi julkaista muukin pipeline.** Build Service -identiteetti on projektin kaikilla pipelineilla, joten esimerkiksi PR:n muuttama `azure-pipelines.yml` voisi julkaista paketin syötteeseen. Paketti syötteessä ei siis yksin todista, että julkaisu on tarkastettu ja hyväksytty: todiste on julkaisupipelinen ajo, ympäristön historia ja näyttöpaketti. Tiukempi malli: julkaisupipeline omassa projektissaan tai julkaisu palveluyhteyden kautta, jonka käyttö on rajattu julkaisupipelineen.
+- **Tagin ajossa käytetään tagatun commitin pipeline-tiedostoa ja skriptejä.** Päähaaratarkistus estää vahingossa tehdyn julkaisun sivuhaarasta, mutta tagioikeuden haltija voisi tagata commitin, jossa tarkistus on poistettu. Siksi tagioikeus rajataan, ja hyväksyjä tarkistaa ennen hyväksyntää, että julkaistava commit on päähaarassa. Tiukempi malli: ympäristön `julkaisu` *Required template* -tarkistus, jolloin julkaisuvaihe on pakko tehdä suojatussa repossa olevalla templatella.
 
 Julkaisut löytyvät julkaisupipelinen ajoista ja ympäristön `julkaisu` historiasta (Pipelines → Environments). **Pipelines → Releases** on klassisten julkaisuputkien näkymä, joita uusissa organisaatioissa ei oletuksena voi enää luoda.
 
