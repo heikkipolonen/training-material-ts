@@ -1,0 +1,160 @@
+# Julkaisupipeline: versiotagi → tarkastukset ja näyttöpaketti → hyväksyntä → julkaisu.
+#
+# Luo tästä tiedostosta Azure DevOpsissa OMA pipeline (Pipelines → New pipeline →
+# Existing Azure Pipelines YAML file → /azure-pipelines-release.yml). Asetukset, jotka
+# tehdään Azure DevOpsissa käsin (ympäristö ja hyväksyntä, tagioikeus, syöte), ovat
+# oppaan luvussa 7.
+
+# Vain versiotagit käynnistävät julkaisun. Kun trigger on määritetty, vain siinä
+# mainitut kohteet käynnistävät ajon: tässä ei ole haaroja, joten tavallinen push ei
+# käynnistä julkaisua. Tagi luodaan esim. `git tag v1.0.0 && git push origin v1.0.0`.
+trigger:
+  tags:
+    include:
+      - v*
+
+pr: none
+
+variables:
+  # Azure Artifactsin syöte, johon julkaisu tallennetaan. Organisaatiotason syöte:
+  # pelkkä nimi. Projektitason syöte: 'Projekti/syöte'.
+  - name: JULKAISU_FEED
+    value: julkaisut
+  # Paketin nimi syötteessä: pienet kirjaimet, numerot ja väliviivat.
+  - name: JULKAISU_PAKETTI
+    value: arcgis-paivita-kohteet-ts
+
+stages:
+- stage: Tarkastukset
+  displayName: Tarkastukset ja näyttöpaketti
+  jobs:
+  - job: Tarkastukset
+    pool:
+      vmImage: ubuntu-latest
+    steps:
+    # Koko historia ja tagit: edellinen julkaisu ja päähaaratarkistus tarvitsevat ne.
+    # persistCredentials: true, jotta päähaaran voi hakea seuraavassa vaiheessa.
+    - checkout: self
+      clean: true
+      fetchDepth: 0
+      fetchTags: true
+      persistCredentials: true
+
+    - script: git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+      displayName: Hae päähaara (julkaistaan vain päähaarasta)
+
+    - task: NodeTool@0
+      displayName: Käytä Node.js-versiota tiedostosta .nvmrc
+      inputs:
+        versionSource: fromFile
+        versionFilePath: .nvmrc
+
+    - script: npm ci --ignore-scripts
+      displayName: Asenna paketit lukitustiedostosta
+
+    # Samat tarkastukset kuin PR:ssä, nyt julkaistavalle commitille. Raportit menevät
+    # suoraan näyttöpakettiin. Haavoittuvuudet tarkistetaan julkaisuhetken tiedoilla.
+    - script: npm run --silent check:approved -- --azure-devops --output-dir artifacts/julkaisu/tarkastukset
+      displayName: Tarkasta hyväksytyt kirjastot ja versiot
+
+    - script: npm run --silent check:lock -- --azure-devops --output-dir artifacts/julkaisu/tarkastukset
+      displayName: Tarkasta lukitustiedosto
+
+    - script: npm run --silent check:secrets -- --azure-devops --output-dir artifacts/julkaisu/tarkastukset
+      displayName: Tarkasta salaisuudet
+
+    - script: npm run --silent check:vulns -- --azure-devops --output-dir artifacts/julkaisu/tarkastukset
+      displayName: Tarkasta tunnetut haavoittuvuudet
+
+    - script: npx --no-install eslint --max-warnings 0 --format json --output-file artifacts/julkaisu/tarkastukset/sast-eslint.json .
+      displayName: Tarkasta oma koodi (SAST)
+
+    - script: npm run --silent typecheck
+      displayName: Tarkasta tyypit
+
+    - script: node --test --test-reporter=spec --test-reporter=junit --test-reporter-destination=stdout --test-reporter-destination=artifacts/julkaisu/tarkastukset/testit-junit.xml "tests/**/*.test.ts"
+      displayName: Testaa tarkastussäännöt
+
+    # Versio otetaan tagista (v1.2.3 → 1.2.3) ennen SBOM:ia ja pakettia, jotta molemmissa
+    # on julkaisun versio. Muutos koskee vain tätä ajoa, ei palaa repositorioon.
+    - script: npm version "${BUILD_SOURCEBRANCHNAME#v}" --no-git-tag-version --ignore-scripts
+      displayName: Aseta versio tagista
+
+    - script: npm run --silent sbom && mv artifacts/sbom.json artifacts/julkaisu/sbom.json
+      displayName: Luo SBOM
+
+    # Jaeltava ohjelma (npm pack: lähdekoodi ja package.json yhtenä tiedostona).
+    - script: |
+        set -eu
+        mkdir -p artifacts/julkaisu/ohjelma
+        npm pack --ignore-scripts --pack-destination artifacts/julkaisu/ohjelma
+      displayName: Rakenna ohjelma
+
+    # Tarkistaa tagin, päähaaran ja tarkastusten tulokset ja kirjoittaa julkaisu.json,
+    # muutokset.md, politiikka/ ja SHA256SUMS.
+    - script: npm run --silent release-evidence -- --azure-devops --tag "$(Build.SourceBranch)" --output-dir artifacts/julkaisu
+      displayName: Kokoa näyttöpaketti
+
+    - task: PublishPipelineArtifact@1
+      displayName: Julkaise näyttöpaketti
+      inputs:
+        targetPath: artifacts/julkaisu
+        artifact: julkaisu
+
+    # Hylätyn julkaisun raportit eri nimellä, jotta syy näkyy, mutta julkaisuvaihe ei käytä niitä.
+    - task: PublishPipelineArtifact@1
+      condition: failed()
+      displayName: Julkaise hylätyn julkaisun raportit
+      inputs:
+        targetPath: artifacts
+        artifact: hylatty-julkaisu
+
+    # Ajo ja sen artifactit säilyvät kaksi vuotta (retention lease). Muuten ne
+    # poistuvat projektin säilytysajan jälkeen.
+    - bash: |
+        curl --fail --silent --show-error \
+          -X POST \
+          -H "Authorization: Bearer $SYSTEM_ACCESSTOKEN" \
+          -H 'Content-Type: application/json' \
+          -d '[{"daysValid": 730, "definitionId": $(System.DefinitionId), "ownerId": "User:$(Build.RequestedForId)", "protectPipeline": false, "runId": $(Build.BuildId)}]' \
+          "$(System.CollectionUri)$(System.TeamProject)/_apis/build/retention/leases?api-version=6.0-preview.1"
+      displayName: Säilytä ajo kaksi vuotta
+      env:
+        SYSTEM_ACCESSTOKEN: $(System.AccessToken)
+
+- stage: Julkaisu
+  displayName: Hyväksyntä ja julkaisu
+  dependsOn: Tarkastukset
+  jobs:
+  # Ympäristö 'julkaisu': hyväksyntä asetetaan Azure DevOpsissa (Environments →
+  # julkaisu → Approvals and checks). Ympäristön historia näyttää jokaisen julkaisun.
+  - deployment: Julkaisu
+    environment: julkaisu
+    pool:
+      vmImage: ubuntu-latest
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+          # Deploy-vaihe lataa artifactit automaattisesti kansioon $(Pipeline.Workspace)/<nimi>.
+          # Tarkistussummat varmistavat, että julkaistaan sama paketti, joka tarkastettiin.
+          - script: sha256sum --check --strict SHA256SUMS
+            workingDirectory: $(Pipeline.Workspace)/julkaisu
+            displayName: Tarkista tarkistussummat
+
+          - script: echo "##vso[task.setvariable variable=VERSIO]${BUILD_SOURCEBRANCHNAME#v}"
+            displayName: Lue versio tagista
+
+          # Ohjelma ja näyttöpaketti yhtenä versioituna pakettina. Julkaistua versiota
+          # ei voi muuttaa eikä versionumeroa käyttää uudelleen.
+          - task: UniversalPackages@0
+            displayName: Tallenna julkaisu Azure Artifactsiin
+            inputs:
+              command: publish
+              publishDirectory: $(Pipeline.Workspace)/julkaisu
+              feedsToUsePublish: internal
+              vstsFeedPublish: $(JULKAISU_FEED)
+              vstsFeedPackagePublish: $(JULKAISU_PAKETTI)
+              versionOption: custom
+              versionPublish: $(VERSIO)
+              packagePublishDescription: Julkaisu $(Build.SourceBranchName), ajo $(Build.BuildId)

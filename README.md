@@ -56,6 +56,7 @@ npm start
 | `npm run install-secret-scanner` | Asenna salaisuustarkastin (Betterleaks) kansioon `.tools/` |
 | `npm test` | Tarkastussääntöjen testit |
 | `npm run risk-report` | Kuukausittainen riskiraportti (`artifacts/risk-report-VVVV-KK.md`) |
+| `npm run release-evidence -- --tag vX.Y.Z` | Julkaisun näyttöpaketti (`artifacts/julkaisu/`, ks. [opas, luku 7](docs/opas.md#7-julkaisu)) |
 
 ## Repositorion rakenne
 
@@ -79,6 +80,8 @@ npm start
 | `azure-pipelines.yml` | Pipeline: tarkastukset → SBOM → testit → haavoittuvuudet → auditointievidenssi. Ajetaan myös yöllä. |
 | `azure-pipelines-monthly.yml` | Kuukausittainen riskiraportti (oma ajastettu pipeline) |
 | `scripts/risk-report.ts` | Riskiraportin kokoaminen tarkastuksista ja git-historiasta |
+| `azure-pipelines-release.yml` | Julkaisupipeline: versiotagi → tarkastukset ja näyttöpaketti → hyväksyntä → Azure Artifacts |
+| `scripts/release-evidence.ts` | Julkaisun tarkistus ja näyttöpaketin kokoaminen |
 
 ## Oman projektin pohjaksi
 

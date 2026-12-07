@@ -12,6 +12,7 @@ Kaikki tarkastukset ovat valmiiksi päällä `main`-haarassa. Repositorion voi k
 | [4](#4-tunnetut-haavoittuvuudet-ja-sbom) | 4. Haavoittuvuudet ja SBOM | `scripts/check-vulnerabilities.ts`, `npm run sbom` |
 | [5](#5-oma-koodi-sast-ja-salaisuudet) | 5. SAST ja salaisuudet | `eslint.config.js`, `scripts/check-secrets.ts` |
 | [6](#6-kuukausittainen-riskiraportti) | Kuukausikatselmointi | `scripts/risk-report.ts`, `azure-pipelines-monthly.yml` |
+| [7](#7-julkaisu) | Julkaisuprosessi | `scripts/release-evidence.ts`, `azure-pipelines-release.yml` |
 
 ## Lähtötilanne
 
@@ -416,6 +417,57 @@ Pipeline hakee koko git-historian (`fetchDepth: 0`), koska vertailu tarvitsee si
 
 Pipeline-artifactit poistuvat projektin säilytysasetusten mukaan (Project settings → Pipelines → Settings). Liitä raportti katselmoinnin muistioon, jos se pitää säilyttää pidempään.
 
+## 7. Julkaisu
+
+Julkaisu kokoaa yhteen kaiken edellä: samat tarkastukset ajetaan julkaistavalle commitille, ja tulokset tallennetaan näyttöpakettina, joka säilyy pidempään kuin pipeline-ajo. Julkaisu alkaa versiotagista:
+
+```sh
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+Tagi käynnistää julkaisupipelinen `azure-pipelines-release.yml`. Tavallinen push ei käynnistä sitä.
+
+| Vaihe | Mitä tapahtuu |
+| --- | --- |
+| Tarkastukset | Hyväksytyt kirjastot, lukitustiedosto, salaisuudet, haavoittuvuudet, ESLint, tyypit ja testit. Hylätty tarkastus pysäyttää julkaisun. |
+| SBOM ja ohjelma | Versio otetaan tagista (`v1.0.0` → `1.0.0`). SBOM ja `npm pack` -paketti saavat saman version. |
+| Näyttöpaketti | `npm run release-evidence` tarkistaa tagin ja kokoaa paketin (alla). |
+| Säilytys | Ajo merkitään säilytettäväksi kahdeksi vuodeksi (retention lease). |
+| Hyväksyntä | Julkaisuvaihe odottaa hyväksyntää ympäristössä `julkaisu`. |
+| Julkaisu | Tarkistussummat tarkistetaan, ja paketti tallennetaan Azure Artifactsiin versiona `1.0.0`. |
+
+### Näyttöpaketti
+
+`npm run release-evidence` hylkää julkaisun, jos tagi ei ole muotoa `vX.Y.Z`, tagi ei osoita tarkastettuun committiin, commit ei ole `main`-haarassa tai jokin tarkastus puuttuu tai on hylätty. Muuten se täydentää kansion `artifacts/julkaisu`:
+
+| Tiedosto | Sisältö |
+| --- | --- |
+| `julkaisu.json` | Versio, tagi, commit, edellinen tagi, pipeline-ajo ja käynnistäjä, tarkastusten tulokset |
+| `sbom.json` | Ohjelman komponentit (CycloneDX) |
+| `tarkastukset/` | Jokaisen tarkastuksen raportti, ESLintin tulos ja testitulokset |
+| `politiikka/` | Hyväksytyt kirjastot ja poikkeukset julkaisuhetkellä |
+| `muutokset.md` | Päähaaran commitit edellisestä julkaisusta |
+| `ohjelma/` | Jaeltava ohjelma (`npm pack`) |
+| `SHA256SUMS` | Kaikkien tiedostojen tarkistussummat |
+
+Paketin eheyden voi tarkistaa myöhemmin: `sha256sum -c SHA256SUMS` (macOS: `shasum -a 256 -c SHA256SUMS`).
+
+Hyväksyjä ei ole paketissa, koska paketti kootaan ennen hyväksyntää. Hyväksyntä ja julkaisuhistoria jäävät Azure DevOpsiin, ja siksi myös ajo säilytetään.
+
+### Asetukset Azure DevOpsissa
+
+Nämä tehdään kerran käsin:
+
+1. **Pipeline:** Pipelines → New pipeline → Existing Azure Pipelines YAML file → `/azure-pipelines-release.yml`.
+2. **Ympäristö ja hyväksyntä:** Pipelines → Environments → New environment, nimi `julkaisu`, ei resursseja. Ympäristön **⋯ → Approvals and checks → Approvals**: lisää hyväksyjät ja estä hyväksyjiä hyväksymästä omaa ajoaan. Ilman hyväksyntää julkaisu etenee suoraan.
+3. **Syöte:** Artifacts → Create Feed. Nimi muuttujaan `JULKAISU_FEED` (projektitason syöte: `Projekti/syöte`). Syötteen asetuksissa **Permissions**: anna rooli **Feed Publisher (Contributor)** identiteeteille *[Projekti] Build Service ([organisaatio])* ja *Project Collection Build Service ([organisaatio])*.
+4. **Tagioikeus:** Project settings → Repositories → repositorio → **Security**: oletuksena kaikilla kehittäjillä (Contributors) on oikeus **Create tag**. Rajaa se julkaisijoille. Azure Reposissa ei ole suojattuja tageja.
+5. **Säilytys:** jos syötteeseen asetetaan automaattinen siivous (Feed settings → retention), julkaistut versiot säilyvät, kun ne lisätään näkymään (view), esimerkiksi `@Release`.
+6. **Katselmointi:** lisää `/azure-pipelines-release.yml` pakollisen katselmoijan polkuihin (ks. Azure DevOps alla).
+
+Julkaisut löytyvät julkaisupipelinen ajoista ja ympäristön `julkaisu` historiasta (Pipelines → Environments). **Pipelines → Releases** on klassisten julkaisuputkien näkymä, joita uusissa organisaatioissa ei oletuksena voi enää luoda.
+
 ## Azure DevOps
 
 `azure-pipelines.yml` ajaa samat tarkastukset samassa järjestyksessä kuin Python-version pipeline:
@@ -434,7 +486,7 @@ PR-kontrolli asetetaan kuten Python-versiossa:
 1. **Repos → Branches** → `main` → **Branch policies**.
 2. Lisää pipeline pakolliseksi **Build validation** -kontrolliksi.
 3. Vaadi vähintään yksi ihmiskatselmoija.
-4. Lisää **Automatically included reviewers** -sääntö poluille `/policy/*`, `/scripts/*`, `/.githooks/*`, `/azure-pipelines.yml`, `/.npmrc` ja `/tools/*`, ja aseta katselmoija pakolliseksi.
+4. Lisää **Automatically included reviewers** -sääntö poluille `/policy/*`, `/scripts/*`, `/.githooks/*`, `/azure-pipelines.yml`, `/azure-pipelines-release.yml`, `/.npmrc` ja `/tools/*`, ja aseta katselmoija pakolliseksi.
 
 ## Mitä tämä ei ratkaise
 
