@@ -42,14 +42,14 @@ approved:
     approved_on: 2026-11-25
     reason: Node.js-tyypit tyyppitarkastukseen
   - name: "eslint"
-    versions: ["10.14.0"]
+    versions: ["10.15.0"]
     approved_by: training-security-team
-    approved_on: 2026-11-25
+    approved_on: 2026-12-07
     reason: Oman koodin tarkastus (SAST)
   - name: "typescript-eslint"
-    versions: ["8.72.1"]
+    versions: ["8.73.0"]
     approved_by: training-security-team
-    approved_on: 2026-11-25
+    approved_on: 2026-12-07
     reason: ESLintin TypeScript-tuki
   - name: "eslint-plugin-security"
     versions: ["4.2.1"]
@@ -57,9 +57,9 @@ approved:
     approved_on: 2026-11-25
     reason: ESLintin tietoturvasäännöt (SAST)
   - name: "@cyclonedx/cyclonedx-npm"
-    versions: ["6.0.1"]
+    versions: ["7.0.1"]
     approved_by: training-security-team
-    approved_on: 2026-11-25
+    approved_on: 2026-12-07
     reason: SBOM (CycloneDX) lukitustiedostosta
 
   # Ladattavat ohjelmat (eivät ole npm-paketteja). Versio ja tarkistussummat on

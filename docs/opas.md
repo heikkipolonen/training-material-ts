@@ -203,33 +203,39 @@ npm run check:vulns
 
 Tarkastus käyttää `npm audit`ia, joka tarkastaa lukitustiedoston kaikki paketit, myös transitiiviset ja kehitystyökalut. Poikkeukset luetaan tiedostosta `policy/vulnerability-exceptions.yml`.
 
-Tämän repositorion rakennushetkellä (25.11.2026) kehitystyökaluista löytyi kaksi tunnettua haavoittuvuutta:
+Tämän repositorion rakennushetkellä (25.11.2026) kehitystyökaluista löytyi kaksi tunnettua haavoittuvuutta (glob ja minimatch). Korjaus olisi vaatinut uuden pääversion, joka oli julkaistu alle kolme viikkoa aiemmin (ks. oppitunnin 3 periaate odotusajasta), joten ne hyväksyttiin määräaikaisesti. 7.12.2026 työkalut päivitettiin: cyclonedx-npm 7 ei enää tarvitse koko pakettiketjua, jossa glob oli. Samalla ESLintin riippuvuuksista oli löytynyt uusia haavoittuvuuksia:
 
 ```text
 TARKASTUS: Tunnetut haavoittuvuudet
 TULOS: HYLATTY
-HAAVOITTUVUUS: glob GHSA-3g3m-2fjr-6pw4 (moderate, versiot >=9.0.0 <=14.0.1): Glob: AbortSignal cancellation bypass allows post-timeout filesystem traversal
-HAAVOITTUVUUS: minimatch GHSA-g3hv-75wg-m249 (moderate, versiot >=7.0.0 <11.0.1): minimatch has potential denial of service via globparts amplification
+HAAVOITTUVUUS: cross-spawn GHSA-ghv9-86vm-4v8m (critical, versiot >=7.0.0 <7.1.0): cross-spawn: Command injection on Windows when spawning batch files
+HAAVOITTUVUUS: cross-spawn GHSA-m6qr-m48x-3xhh (high, versiot >=7.0.4 <7.1.0): cross-spawn: Argument injection on Windows via backslashes before a double quote
+HAAVOITTUVUUS: cross-spawn GHSA-w3gc-668g-rf8f (high, versiot >=7.0.0 <7.1.1): cross-spawn: Command injection on Windows when the command is not a plain program name or path
+HAAVOITTUVUUS: minimatch GHSA-3924-r96c-gp9w (low, versiot >=11.0.6 <=11.0.9): minimatch: Proto Key Bypasses Cache-Key Weighting in minimatch's Shared Matcher Cache
 KORJAUSOHJE: Päivitä haavoittuva paketti korjattuun versioon tai kirjaa määräaikainen poikkeus (policy/vulnerability-exceptions.yml).
 ```
 
-Molemmat ovat ESLintin ja cyclonedx-npm:n riippuvuuksia, eivätkä päädy tuotteeseen. Korjaus olisi vaatinut uuden pääversion, joka oli julkaistu alle kolme viikkoa aiemmin (ks. oppitunnin 3 periaate odotusajasta). Siksi ne on hyväksytty määräaikaisesti:
+Korjatut versiot (cross-spawn 7.1.1 ja minimatch 11.0.10) oli julkaistu alle kolme viikkoa aiemmin. Paketit ovat vain ESLintin riippuvuuksia eivätkä päädy tuotteeseen, ja cross-spawnin aukot koskevat vain Windowsia. Siksi ne on hyväksytty määräaikaisesti siihen asti, kun korjatut versiot ovat kolme viikkoa vanhoja:
 
 ```yaml
 vulnerability_exceptions:
-  - id: GHSA-g3hv-75wg-m249
-    ticket: SEC-101
+  - id: GHSA-ghv9-86vm-4v8m
+    ticket: SEC-103
     approved_by: training-security-team
-    expires: 2026-12-31
-    reason: minimatch on vain kehitystyökalujen riippuvuus eikä päädy tuotteeseen
+    expires: 2026-12-21
+    reason: cross-spawn on vain ESLintin riippuvuus eikä päädy tuotteeseen; koskee vain Windowsia
 ```
 
 ```text
 TULOS: HYVAKSYTTY
 HAAVOITTUVUUDET: ei ole
-HYVAKSYTTY_POIKKEUKSELLA: glob GHSA-3g3m-2fjr-6pw4 (SEC-102, 2026-12-31)
-HYVAKSYTTY_POIKKEUKSELLA: minimatch GHSA-g3hv-75wg-m249 (SEC-101, 2026-12-31)
+HYVAKSYTTY_POIKKEUKSELLA: cross-spawn GHSA-ghv9-86vm-4v8m (SEC-103, 2026-12-21)
+HYVAKSYTTY_POIKKEUKSELLA: cross-spawn GHSA-m6qr-m48x-3xhh (SEC-103, 2026-12-21)
+HYVAKSYTTY_POIKKEUKSELLA: cross-spawn GHSA-w3gc-668g-rf8f (SEC-103, 2026-12-21)
+HYVAKSYTTY_POIKKEUKSELLA: minimatch GHSA-3924-r96c-gp9w (SEC-104, 2026-12-21)
 ```
+
+Päivityksessä odotusaika koskee myös epäsuoria riippuvuuksia: `npm install --before=<päivä>` valitsee vain ennen annettua päivää julkaistuja versioita.
 
 Poikkeus koskee vain yhtä haavoittuvuutta, ei koko pakettia. Kun päättymispäivä ohitetaan, tarkastus hylkää haavoittuvuuden uudelleen (`VANHENTUNUT_POIKKEUS`), ja yöajo muistuttaa asiasta.
 

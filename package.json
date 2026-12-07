@@ -16,7 +16,7 @@
     "check:lock": "node scripts/check-lock-file.ts",
     "check:vulns": "node scripts/check-vulnerabilities.ts",
     "check:secrets": "node scripts/check-secrets.ts",
-    "sbom": "cyclonedx-npm --omit dev --output-format JSON --output-file artifacts/sbom.json",
+    "sbom": "cyclonedx-npm --omit dev --spec-version 1.6 --output-format JSON --output-file artifacts/sbom.json",
     "setup-hooks": "git config core.hooksPath .githooks",
     "install-secret-scanner": "node scripts/install-secret-scanner.ts",
     "risk-report": "node scripts/risk-report.ts",
@@ -27,12 +27,12 @@
     "@esri/arcgis-rest-request": "4.11.1"
   },
   "devDependencies": {
-    "@cyclonedx/cyclonedx-npm": "6.0.1",
+    "@cyclonedx/cyclonedx-npm": "7.0.1",
     "@types/node": "26.6.6",
-    "eslint": "10.14.0",
+    "eslint": "10.15.0",
     "eslint-plugin-security": "4.2.1",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.72.1",
+    "typescript-eslint": "8.73.0",
     "yaml": "2.9.1"
   }
 }
