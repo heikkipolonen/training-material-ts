@@ -19,7 +19,8 @@
     "sbom": "cyclonedx-npm --omit dev --output-format JSON --output-file artifacts/sbom.json",
     "setup-hooks": "git config core.hooksPath .githooks",
     "install-secret-scanner": "node scripts/install-secret-scanner.ts",
-    "risk-report": "node scripts/risk-report.ts"
+    "risk-report": "node scripts/risk-report.ts",
+    "release-evidence": "node scripts/release-evidence.ts"
   },
   "dependencies": {
     "@esri/arcgis-rest-portal": "4.11.1",
